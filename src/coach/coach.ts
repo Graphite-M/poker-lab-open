@@ -246,10 +246,6 @@ const DEVICE_ONLY_TAIL: Record<CoachTask, string> = {
   sessionReview: '. The rule-book coach wrote this plan.',
 };
 
-function deviceOnlyReason(task: CoachTask, state: Exclude<DeviceModelState, 'available'>): string {
-  return `${NANO_MISSING[state]}${DEVICE_ONLY_TAIL[task]}`;
-}
-
 /** What one call is told, and the lines its answer is checked against. */
 interface Wording {
   systemInstruction: string;
@@ -316,12 +312,14 @@ async function runTask<Content>(spec: TaskSpec<Content>, env: CoachEnvironment, 
     offlineCause: cause,
   });
 
+  const online = env.online();
+  const cloudReady = env.cloudReady ?? env.port !== null;
   const route = resolveRoute({
     task: spec.task,
     policy: env.policy,
-    aiReady: env.cloudReady ?? env.port !== null,
+    aiReady: cloudReady,
     localDeviceApi: env.localDeviceApi ?? false,
-    online: env.online(),
+    online,
     consented: spec.consented,
   });
   if (route.kind === 'offline' || env.port === null) {
@@ -332,13 +330,19 @@ async function runTask<Content>(spec: TaskSpec<Content>, env: CoachEnvironment, 
   if (spec.routine) return offline('routine', ROUTINE_REASON);
   // A device-only call cannot work without Gemini Nano: say so at once instead of waiting for the SDK.
   const device = env.deviceModel?.() ?? 'available';
+  let deviceOnlyTail = DEVICE_ONLY_TAIL[spec.task];
+  if (spec.task === 'tableHand' && online) {
+    deviceOnlyTail = cloudReady
+      ? '. This hand is set to use the on-device coach only. The rule-book coach explained it.'
+      : '. Cloud coaching is not configured in this copy. The rule-book coach explained this hand.';
+  }
   if (route.mode === 'only_on_device' && device !== 'available') {
-    return offline('deviceMissing', deviceOnlyReason(spec.task, device));
+    return offline('deviceMissing', NANO_MISSING[device] + deviceOnlyTail);
   }
   // Gemini Nano timed out or was unavailable on an earlier hand of this visit: it is not asked again.
   const deviceResting = env.deviceRest?.reason() ?? null;
   if (route.mode === 'only_on_device' && deviceResting !== null) {
-    return offline('deviceMissing', `${deviceResting} It is not asked again this visit${DEVICE_ONLY_TAIL[spec.task]}`);
+    return offline('deviceMissing', `${deviceResting} It is not asked again this visit${deviceOnlyTail}`);
   }
 
   const port = env.port;

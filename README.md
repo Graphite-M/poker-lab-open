@@ -7,6 +7,8 @@ Learn when a river call loses chips. Play six-handed hold’em against five loca
 
 [Walkthrough](#try-it-in-three-minutes) · [Agents](#the-three-open-agents) · [Coach](docs/COACH.md) · [Local setup](#run-locally)
 
+[![Poker Lab at the six-handed table with R16 Open active and R14 Open selected for the next hand.](docs/media/open-agents.png)](https://poker-lab-hackathon.web.app/)
+
 ## Try it in three minutes
 
 1. On a first visit, choose **Call 40**. Under this exercise’s stated range, calling loses **16 chips on average** compared with folding.
@@ -31,7 +33,7 @@ In a synthetic check at a bet of 25 into 20, R16 Open estimated an 8.00% raise c
 
 ## Run locally
 
-For the prebuilt version, [download the game](https://github.com/Graphite-M/poker-lab-hackathon/releases/download/v1.0.0/Poker-Lab-Hackathon.zip), extract it and follow **PLAY.md**.
+For the prebuilt version, [download the game](https://github.com/Graphite-M/poker-lab-hackathon/releases/download/v1.0.1/Poker-Lab-Hackathon.zip), extract it and follow **PLAY.md**.
 
 To build from source, install Node.js 22.12 or newer and pnpm 10.22. From a fresh clone run:
 

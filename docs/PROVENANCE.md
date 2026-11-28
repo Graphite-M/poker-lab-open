@@ -16,3 +16,5 @@ Apache 2.0 covers the application, the three Open implementations and their sour
 ## Compare the release with the demo
 
 Use Node.js and pnpm as described in the README. From a clean checkout, run `pnpm build`, then `node scripts/verify-demo.mjs`. The verifier fetches the demo homepage and every file in the local build and compares their SHA-256 hashes. Use the same release that is deployed and the lockfile. On localhost you can play the same game with the same exercises. The host and browser profile determine which Gemini routes are available.
+
+On November 28, 2026, a fresh GitHub clone built all 19 release files with identical SHA-256 hashes to the public demo, including the home page, JavaScript, styles, fonts, exercises and license files. The prebuilt ZIP downloaded without a GitHub login and contained the same 19 files plus **PLAY.md**. [File hashes and ZIP digest](verification/demo-build.json) · [Fixed-deal agent check](verification/agent-check.json)

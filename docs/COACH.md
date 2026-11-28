@@ -12,7 +12,7 @@ To check Nano, open the game with `?nano-check` and choose **Run five hands**. E
 
 ## Firebase configuration
 
-A clone runs without credentials. Chrome can use an installed Nano model on localhost. To use the cloud locally, connect your own Firebase web app using the settings in `.env.example` and configure App Check for your development origin. Keep credentials outside version control. [Firebase hybrid inference](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started) · [App Check for web](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider)
+A clone runs without credentials. Chrome can use an installed Nano model on localhost. To use the cloud locally, connect your own Firebase web app using the settings in `.env.example` and register a private development token with Firebase App Check for your web app. Store the token only in your local development configuration. A fresh, unregistered browser is expected to be rejected by App Check. [Local development provider](https://firebase.google.com/docs/app-check/web/debug-provider) Keep credentials outside version control. [Firebase hybrid inference](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started) · [App Check for web](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider)
 
 In the hosted demo, the browser reads the Firebase web configuration at `/__/firebase/init.json`. The host supplies the **public** reCAPTCHA Enterprise site identifier in the `X-Poker-AppCheck-Site` response header on `/index.html`. Cloud requests still require an App Check token. This lets the repository and the demo use identical game files. Deployments on another Firebase project can set `VITE_FIREBASE_PROJECT_ID` to its project ID at build time.
 

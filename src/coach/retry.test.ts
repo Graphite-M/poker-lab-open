@@ -389,6 +389,15 @@ describe('Gemini Nano is remembered for the visit after a timeout or an "unavail
     expect(sent.source).toBe('in_cloud');
   });
 
+  it('tells an online local player when cloud coaching is not configured', async () => {
+    const { env, calls } = scripted([cloudAnswer], { device: 'unavailable' });
+    const answer = await explainHand(facts, { ...env, cloudReady: false, localDeviceApi: true });
+    expect(calls).toHaveLength(0);
+    expect(answer.source).toBe('offline');
+    expect(answer.fallbackReason).toContain('Cloud coaching is not configured in this copy.');
+    expect(answer.fallbackReason).not.toContain('no network');
+  });
+
   it('keeps the first reason and forgets it when cleared', () => {
     const rest = new DeviceRest();
     rest.rest('first');

@@ -1,0 +1,109 @@
+{
+  "source": "218e4d89e140a0a90aa47ff3f572729a492c5fa7",
+  "demo": "https://poker-lab-hackathon.web.app",
+  "homepageMatches": true,
+  "allFilesMatch": true,
+  "files": [
+    {
+      "name": "assets/NanoBatchPage-DtIrWdTl.js",
+      "actual": "cb213e7e52a7a38685f41b87d3f80679888ea170cdda94b41d0bc9281e2f7bc0",
+      "matches": true
+    },
+    {
+      "name": "assets/firebase-DsETcgsN.js",
+      "actual": "36b5c06469f827c245a957b2e63fd3f8af683b140c17b8419af523a639352910",
+      "matches": true
+    },
+    {
+      "name": "assets/firestore-BGNIO5nS.js",
+      "actual": "9e0855dad9978aee50c29b1b55987bc5c54e2a835cc8846ef5b2a73330b158e9",
+      "matches": true
+    },
+    {
+      "name": "assets/index-BoJSYSPS.js",
+      "actual": "0ed033a29078eba25173aebab451207e3a46e2f0b72c2f863529168e8699b92d",
+      "matches": true
+    },
+    {
+      "name": "assets/index-D95BqKHR.css",
+      "actual": "975f2cba3e6fd2f2bf8eb30d5a4d35abc63bebdfd955600205a5314692723740",
+      "matches": true
+    },
+    {
+      "name": "assets/index.esm-Cu2seoXp.js",
+      "actual": "adae8c2bb506fa0f47256529810865a2466effcd71c85468c32cdbaf5f5e555f",
+      "matches": true
+    },
+    {
+      "name": "assets/react-Db-_YT-E.js",
+      "actual": "6ac6ac20db3464b5f61e7558ba565c5db2111f2304e0aeb2d272f262ef480eee",
+      "matches": true
+    },
+    {
+      "name": "assets/schibsted-grotesk-latin-ext-wght-normal-hsMS0n0O.woff2",
+      "actual": "ee9eeb232cc1fe7979dad813a570f4b19f1eb4496daf56c94ec9de63abdb2936",
+      "matches": true
+    },
+    {
+      "name": "assets/schibsted-grotesk-latin-wght-normal-Bb8VGrTG.woff2",
+      "actual": "4c8b93f431d462c696e12b9d6a033feb3394d36e66e781357c496b95d8a75e05",
+      "matches": true
+    },
+    {
+      "name": "index.html",
+      "actual": "843a06ede3ac8b7785d144ac0e14241f1d6ae1ccb9d1d1281e08b7ffbe3eceae",
+      "matches": true
+    },
+    {
+      "name": "licenses/Firebase-LICENSE-13.4.0.txt",
+      "actual": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+      "matches": true
+    },
+    {
+      "name": "licenses/Lucide-ISC-and-MIT.txt",
+      "actual": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
+      "matches": true
+    },
+    {
+      "name": "licenses/Poker-Lab-LICENSE.txt",
+      "actual": "b4a857d637536631deef7a0a6dbbece2f87dcc54f4514aacdbc84f257fcdca0b",
+      "matches": true
+    },
+    {
+      "name": "licenses/Poker-Lab-NOTICE.txt",
+      "actual": "46cfaff7a768e23047c8d02bf447c0260f2b0fa0a640eb745111f527bd30bb7d",
+      "matches": true
+    },
+    {
+      "name": "licenses/React-DOM-MIT.txt",
+      "actual": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
+      "matches": true
+    },
+    {
+      "name": "licenses/React-MIT.txt",
+      "actual": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
+      "matches": true
+    },
+    {
+      "name": "licenses/Schibsted-Grotesk-OFL.txt",
+      "actual": "15222412a95d70042e66e79bfb3b985653e0693e4d41703bc131bee9c5aa1aa7",
+      "matches": true
+    },
+    {
+      "name": "licenses/bundled-packages.md",
+      "actual": "1734f37d5e094e1f2d7e9e343d6e1ee48d464376c56f2d982b42a31964edaf06",
+      "matches": true
+    },
+    {
+      "name": "showdown-drills.json",
+      "actual": "7f77705d4f013dfc60e09a87dc79425fd4d8c69cdc0d201b246b0200e942e6d5",
+      "matches": true
+    }
+  ],
+  "zip": {
+    "anonymousDownload": true,
+    "gameFilesMatched": 19,
+    "archiveSHA256": "361d212fdc684b4e288eb08156adb5d2584af745e471ec018ce52ea43bbab558",
+    "archiveBytes": 500614
+  }
+}
