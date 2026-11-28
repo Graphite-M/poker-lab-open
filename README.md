@@ -1,0 +1,52 @@
+# Poker Lab · Hackathon Edition
+
+Learn when a river call loses chips. Play six-handed hold’em against five local agents, review a completed hand with Gemini, and try the same decision with different cards. The game uses play chips and opens without a player account.
+
+<a href="https://poker-lab-hackathon.web.app/"><img src="./docs/media/open-demo.svg" width="170" height="42" alt="Open live demo" /></a>
+<a href="./src/game/juryAgents.ts"><img src="./docs/media/browse-source.svg" width="164" height="42" alt="Browse source" /></a>
+
+[Walkthrough](#try-it-in-three-minutes) · [Agents](#the-three-open-agents) · [Coach](docs/COACH.md) · [Local setup](#run-locally)
+
+## Try it in three minutes
+
+1. On a first visit, choose **Call 40**. Under this exercise’s stated range, calling loses **16 chips on average** compared with folding.
+2. Choose **Stats → Load demo hands**, then the fictional **Jack-four** hand. Make your river decision and choose **Review hand**. There are 915 chips in the pot and the call costs 400, so you need about 30% to break even. The estimated win share against this exercise’s range is about 1%.
+3. Read the source above the follow-up question. Gemini can pick a question about the hand. Poker Lab supplies and checks the poker facts. With an imported hand, **What is sent** shows the summary before you decide whether to send it to the cloud.
+
+## The three open agents
+
+Open **Play Table** and use the **Agent policy** selector to switch between **R14 Open**, **R15 Open** and **R16 Open**. A switch takes effect on the next hand. Keep the same selection to carry observations into the next hand.
+
+Each agent tracks your responses to its bets. The learned model helps choose the size of a post-flop opening bet while you can still respond. The sizing calculation uses a one-opponent estimate, including on a six-seat table. Other decisions use the shared poker policy. Each agent acts using its own cards and public information. They share the local hold’em rules and evaluator. The **Open** names distinguish the competition agents from earlier research engines. No research performance scores are claimed for these agents.
+
+| Agent | What it learns |
+| --- | --- |
+| R14 Open | How often a player folds, calls or raises at different prices. |
+| R15 Open | A small neural network updates its response estimates as it sees actions. |
+| R16 Open | How reliable a read is at a given price. A run of calls is evidence against expecting raises. |
+
+In a synthetic check at a bet of 25 into 20, R16 Open estimated an 8.00% raise chance before observing play, and 1.68% after 240 calls at that price. Replay it with `pnpm exec tsx scripts/agent-check.ts`. This measures a change in the agent’s estimate on one fixed example.
+
+[Agent implementation](src/game/juryAgents.ts) · [Practice exercise generator](docs/SHOWDOWN_PRACTICE.md)
+
+## Run locally
+
+For the prebuilt version, [download the game](https://github.com/Graphite-M/poker-lab-hackathon/releases/download/v1.0.0/Poker-Lab-Hackathon.zip), extract it and follow **PLAY.md**.
+
+To build from source, install Node.js 22.12 or newer and pnpm 10.22. From a fresh clone run:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm preview
+```
+
+Open **http://127.0.0.1:4710/**. You can also run `pnpm dev` for development, `pnpm test` for the test suite and `pnpm lint` for static checks. The table, exercises and local rules work without credentials. Gemini Nano needs a supported Chrome profile with the model installed. Cloud coaching requires a configured Firebase deployment. [Gemini routes and setup](docs/COACH.md)
+
+## Privacy and licensing
+
+Study completed hands or play a simulation. Imports stay in your browser unless you choose to send a decision summary to a configured cloud coach. Cards and amounts can identify a hand even when names are omitted.
+
+[How the edition was built](docs/PROVENANCE.md) · [Compare every built file with the live demo](scripts/verify-demo.mjs)
+
+Poker Lab’s application, all three Open agents and the 1,400 original exercises in this edition use Apache 2.0. External components retain their own licenses. Poker Lab began on November 22, 2026. The decision exercises, adaptive table, hybrid coach and open agent variants were developed for #BuildHybridAI. [License](LICENSE) · [Notices](NOTICE)

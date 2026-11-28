@@ -1,0 +1,18 @@
+# Source and licenses
+
+This release assembles the Apache-licensed Poker Lab application and three new Open agents for the hackathon. It has its own release history.
+
+| Part | Origin and scope |
+| --- | --- |
+| Hold’em rules, evaluator, local practice, completed-hand coach and synthetic exercises | Poker Lab’s application. The source snapshot used for the edition is [1a59d59](https://github.com/Graphite-M/poker-lab/tree/1a59d59d195510e478d10935894334bbe124d99f). The original Play Table integration predates the separate research table. |
+| R14 Open | New source using public observations to predict fold, call and raise responses at different prices. |
+| R15 Open | New online neural network with its initialization and training update written in the source. It learns during simulated play and requires no downloaded weights. |
+| R16 Open | New source for estimating responses with limited evidence. |
+| Hand Coach | Firebase AI Logic calls the configured local or cloud model. Its output selects an exercise focus. Local application code checks the choice, calculates chips and supplies the answer. |
+| Third-party software and assets | Package versions are pinned in the lockfile. Static notices, including font and icon licenses, ship with the game. The production build also writes package notices under `licenses/`. |
+
+Apache 2.0 covers the application, the three Open implementations and their source in this edition. The historical R14, R15 and R16 strategy implementations, research tables and trained weights are separate works and were not used as inputs to the new implementations. The Open names describe the three approaches. Each uses the shared open Poker Lab game library. This release includes synthetic practice hands.
+
+## Compare the release with the demo
+
+Use Node.js and pnpm as described in the README. From a clean checkout, run `pnpm build`, then `node scripts/verify-demo.mjs`. The verifier fetches the demo homepage and every file in the local build and compares their SHA-256 hashes. Use the same release that is deployed and the lockfile. On localhost you can play the same game with the same exercises. The host and browser profile determine which Gemini routes are available.

@@ -1,0 +1,405 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SAMPLE_POKERSTARS_PACKS, cloneOpponentsFromPokerStars } from '../../analysis/opponents';
+import { createRng } from '../../core/cards';
+import type { HandRecord } from '../../game/record';
+import { BOTS } from '../../game/bots';
+import {
+  DEFAULT_SEAT_AGENTS,
+  HERO_SEAT,
+  SparringSession,
+  profileToPlay,
+  type SeatAgentConfig,
+  type TableView,
+  type TableAgentPolicy,
+} from './session';
+
+const STEP_MS = 800;
+const MAX_STEPS = 400;
+
+function newSession(
+  seed = 1,
+  persist: (record: HandRecord) => Promise<void> = () => Promise.resolve(),
+  agentPolicy: TableAgentPolicy = 'r16',
+): SparringSession {
+  return new SparringSession(createRng(seed), persist, { agentPolicy });
+}
+
+/** Lets the bot timer run until the view satisfies the condition. */
+function runUntil(session: SparringSession, done: (view: TableView) => boolean): TableView {
+  for (let step = 0; step < MAX_STEPS && !done(session.getView()); step += 1) vi.advanceTimersByTime(STEP_MS);
+  const view = session.getView();
+  if (!done(view)) throw new Error('The table never reached the expected state');
+  return view;
+}
+
+const heroTurnOrOver = (view: TableView): boolean => view.heroView !== null || view.finished;
+
+/** Plays hands, folding or checking as the hero, until one ends after the hero had a decision. */
+function playHandWithHeroDecision(session: SparringSession): TableView {
+  for (let hand = 0; hand < 50; hand += 1) {
+    let decided = false;
+    let view = runUntil(session, heroTurnOrOver);
+    while (!view.finished) {
+      decided = true;
+      session.act(view.heroView?.legal.canCheck === true ? { type: 'check' } : { type: 'fold' });
+      view = runUntil(session, heroTurnOrOver);
+    }
+    if (decided) return view;
+    session.nextHand();
+  }
+  throw new Error('The hero never had a decision');
+}
+
+describe('SparringSession', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('keeps the bots still while nobody is watching', () => {
+    const session = newSession();
+    const before = session.getView();
+    vi.advanceTimersByTime(STEP_MS * 20);
+    expect(session.getView()).toBe(before);
+    expect(before.pot).toBe(15);
+  });
+
+  it('moves the bots once someone subscribes, and stops at the hero', () => {
+    const session = newSession();
+    const unsubscribe = session.subscribe(() => undefined);
+    const view = runUntil(session, heroTurnOrOver);
+    expect(view.finished || view.seats[HERO_SEAT]?.isTurn === true).toBe(true);
+    unsubscribe();
+  });
+
+  it('pauses again when the last subscriber leaves', () => {
+    const session = newSession();
+    session.subscribe(() => undefined)();
+    const paused = session.getView();
+    vi.advanceTimersByTime(STEP_MS * 20);
+    expect(session.getView()).toBe(paused);
+  });
+
+  it('does not start the bots for a hand dealt while nobody is watching', () => {
+    const session = newSession(3);
+    const unsubscribe = session.subscribe(() => undefined);
+    playHandWithHeroDecision(session);
+    unsubscribe();
+
+    session.nextHand();
+    const dealt = session.getView();
+    vi.advanceTimersByTime(STEP_MS * 20);
+    expect(session.getView()).toBe(dealt);
+  });
+
+  it('tells subscribers about every change', () => {
+    const session = newSession();
+    const listener = vi.fn();
+    session.subscribe(listener);
+    runUntil(session, heroTurnOrOver);
+    expect(listener).toHaveBeenCalled();
+  });
+
+  it('ignores a hero action when it is not the hero turn', () => {
+    const session = newSession();
+    const before = session.getView();
+    expect(before.seats[HERO_SEAT]?.isTurn).toBe(false);
+    session.act({ type: 'fold' });
+    expect(session.getView()).toBe(before);
+  });
+
+  it('shows the hero cards and hides the opponents until a showdown', () => {
+    const view = newSession().getView();
+    expect(view.seats[HERO_SEAT]?.hole).not.toBeNull();
+    expect(view.seats.slice(1).every((seat) => seat.hole === null)).toBe(true);
+  });
+
+  it('saves the hand and reviews the hero decisions when the hand ends', () => {
+    const saved: HandRecord[] = [];
+    const session = newSession(3, (record) => {
+      saved.push(record);
+      return Promise.resolve();
+    });
+    session.subscribe(() => undefined);
+    const view = playHandWithHeroDecision(session);
+
+    expect(view.finished).toBe(true);
+    expect(view.review.length).toBeGreaterThan(0);
+    expect(view.heroNet).toBe(saved.at(-1)?.heroNet);
+    expect(saved.at(-1)).toMatchObject({ source: 'sparring', heroSeat: HERO_SEAT });
+    expect(view.sessionHands).toBe(saved.length);
+    expect(view.sessionNet).toBe(saved.reduce((sum, record) => sum + record.heroNet, 0));
+  });
+
+  it('reports a rejected illegal action instead of throwing', () => {
+    const session = newSession(3);
+    session.subscribe(() => undefined);
+    let view = runUntil(session, heroTurnOrOver);
+    while (view.finished) {
+      session.nextHand();
+      view = runUntil(session, heroTurnOrOver);
+    }
+    expect(() => {
+      session.act({ type: 'raise', to: 1 });
+    }).not.toThrow();
+    expect(session.getView().problem).toMatch(/Illegal move/);
+    expect(session.getView().heroView).not.toBeNull();
+  });
+
+  it('deals the next hand with the button one seat further', () => {
+    const session = newSession(3);
+    session.subscribe(() => undefined);
+    playHandWithHeroDecision(session);
+    const handNumber = session.getView().handNumber;
+    const button = session.getView().seats.findIndex((seat) => seat.isButton);
+
+    session.nextHand();
+    const next = session.getView();
+    expect(next.handNumber).toBe(handNumber + 1);
+    expect(next.finished).toBe(false);
+    expect(next.review).toEqual([]);
+    expect(next.seats.findIndex((seat) => seat.isButton)).toBe((button + 1) % next.seats.length);
+  });
+
+  it('does not deal over a hand that is still running', () => {
+    const session = newSession();
+    const before = session.getView();
+    session.nextHand();
+    expect(session.getView()).toBe(before);
+  });
+
+  it('says so when a hand could not be saved', async () => {
+    const session = newSession(3, () => Promise.reject(new Error('disk full')));
+    session.subscribe(() => undefined);
+    playHandWithHeroDecision(session);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(session.getView().problem).toMatch(/Could not save hand: disk full/);
+  });
+
+  it('leaves a returned bet out of the pot once the hand is over', () => {
+    const session = newSession(3);
+    session.subscribe(() => undefined);
+    for (let hand = 0; hand < 80; hand += 1) {
+      let view = runUntil(session, heroTurnOrOver);
+      let allIn = false;
+      while (!view.finished) {
+        const legal = view.heroView?.legal;
+        if (legal?.canRaise === true && !allIn) {
+          allIn = true;
+          session.act({ type: 'raise', to: legal.maxRaiseTo });
+        } else {
+          session.act(legal?.canCheck === true ? { type: 'check' } : { type: 'fold' });
+        }
+        view = runUntil(session, heroTurnOrOver);
+      }
+      const everyoneFolded = allIn && !view.wentToShowdown && (view.heroNet ?? 0) > 0;
+      if (everyoneFolded) {
+        expect(view.pot).toBeLessThan(1000);
+        expect(view.pot).toBeGreaterThan(view.heroNet ?? 0);
+        return;
+      }
+      session.nextHand();
+    }
+    throw new Error('No hand ended with everyone folding to the all-in');
+  });
+
+  it('exposes explicit TablePhase transitions across agentTurn, heroTurn, and handFinished', () => {
+    const session = newSession(3);
+    expect(session.getView().phase).toBe('agentTurn');
+    session.subscribe(() => undefined);
+
+    let view = runUntil(session, heroTurnOrOver);
+    while (view.finished) {
+      session.nextHand();
+      view = runUntil(session, heroTurnOrOver);
+    }
+    expect(view.phase).toBe('heroTurn');
+    expect(view.heroView).not.toBeNull();
+
+    const finished = playHandWithHeroDecision(session);
+    expect(finished.phase).toBe('handFinished');
+    expect(finished.finished).toBe(true);
+    expect(finished.heroView).toBeNull();
+  });
+
+  it('cancels pending timers atomically when seating a cloned PokerStars Twin or resetting lineup', () => {
+    const clearSpy = vi.spyOn(globalThis, 'clearTimeout');
+    const pack1 = SAMPLE_POKERSTARS_PACKS[0];
+    if (pack1 === undefined) throw new Error('Expected pack 1');
+    const viktor = cloneOpponentsFromPokerStars(pack1.text, { source: 'sample_pack' }).profiles.find(
+      (p) => p.name === 'VegasViktor',
+    );
+    if (viktor === undefined) throw new Error('Expected VegasViktor');
+
+    const session = newSession(5);
+    session.subscribe(() => undefined);
+    // Advance partway into the first bot's turn so a live timer is pending.
+    vi.advanceTimersByTime(400);
+    const beforeClears = clearSpy.mock.calls.length;
+
+    session.setSeatAgent(1, viktor);
+    expect(clearSpy.mock.calls.length).toBeGreaterThan(beforeClears);
+    expect(session.seatAgents[0]).toMatchObject({ kind: 'twin', name: 'VegasViktor' });
+    expect(session.getView().seats[1]?.name).toBe('VegasViktor');
+
+    // Hand plays cleanly to completion with VegasViktor seated.
+    const finished = playHandWithHeroDecision(session);
+    expect(finished.phase).toBe('handFinished');
+
+    session.resetLineup();
+    expect(session.seatAgents).toEqual(DEFAULT_SEAT_AGENTS);
+    expect(session.getView().seats[1]?.name).toBe('R16 Open 1');
+    clearSpy.mockRestore();
+  });
+
+  it('rejects out-of-range seat indices on setSeatAgent', () => {
+    const session = newSession();
+    expect(() => {
+      session.setSeatAgent(0, 'maniac');
+    }).toThrow(/Opponent seat/);
+    expect(() => {
+      session.setSeatAgent(6, 'rock');
+    }).toThrow(/Opponent seat/);
+  });
+
+  it('tracks online Hero tendencies and adapts across completed hands, supporting toggle and reset', () => {
+    const session = newSession(3);
+    expect(session.adaptiveEnabled).toBe(true);
+    expect(session.heroTendencies.handsTracked).toBe(0);
+
+    session.subscribe(() => undefined);
+    for (let i = 0; i < 6; i += 1) {
+      playHandWithHeroDecision(session);
+      if (i < 5) session.nextHand();
+    }
+
+    expect(session.heroTendencies.handsTracked).toBeGreaterThanOrEqual(6);
+    expect(session.adaptationSummary.handsTracked).toBe(session.heroTendencies.handsTracked);
+
+    session.setAdaptiveEnabled(false);
+    expect(session.adaptiveEnabled).toBe(false);
+    expect(session.adaptationSummary.enabled).toBe(false);
+    expect(session.adaptationSummary.tag).toBeNull();
+
+    session.setAdaptiveEnabled(true);
+    expect(session.adaptiveEnabled).toBe(true);
+
+    session.resetAdaptation();
+    expect(session.heroTendencies.handsTracked).toBe(0);
+    expect(session.adaptationSummary.tag).toBeNull();
+  });
+
+  it('runs each selected open policy in the six-seat table and keeps its choice visible', () => {
+    for (const policy of ['r14', 'r15', 'r16'] as const) {
+      const session = newSession(81, () => Promise.resolve(), policy);
+      expect(session.getView().agentPolicy).toBe(policy);
+      const unsubscribe = session.subscribe(() => undefined);
+
+      const finished = playHandWithHeroDecision(session);
+      expect(finished.agentPolicy).toBe(policy);
+      expect(finished.agentPolicyDecisions).toBeGreaterThan(0);
+      unsubscribe();
+    }
+  });
+
+  it('clears open-policy observations on selection changes and reset', () => {
+    const session = newSession(37);
+    expect(session.getView().agentPolicy).toBe('r16');
+    session.setAgentPolicy('r14');
+    expect(session.getView().agentPolicy).toBe('r16');
+    expect(session.getView().pendingAgentPolicy).toBe('r14');
+    expect(session.getView().agentResponses).toBe(0);
+    expect(session.getView().agentPolicyDecisions).toBe(0);
+
+    session.subscribe(() => undefined);
+    playHandWithHeroDecision(session);
+    session.nextHand();
+    expect(session.getView().agentPolicy).toBe('r14');
+    expect(session.getView().pendingAgentPolicy).toBeNull();
+    expect(session.getView().agentResponses).toBe(0);
+    expect(session.getView().agentPolicyDecisions).toBe(0);
+
+    session.setAgentPolicy('r15');
+    expect(session.getView().agentPolicy).toBe('r14');
+    expect(session.getView().pendingAgentPolicy).toBe('r15');
+    playHandWithHeroDecision(session);
+    session.nextHand();
+    expect(session.getView().agentPolicy).toBe('r15');
+    expect(session.getView().agentResponses).toBe(0);
+    session.resetAgentLearning();
+    expect(session.getView().agentResponses).toBe(0);
+    expect(session.getView().agentPolicyDecisions).toBe(0);
+  });
+
+  it('counts one legal hero response to the last open-agent bet', () => {
+    const session = newSession(12, () => Promise.resolve(), 'r16');
+    const unsubscribe = session.subscribe(() => undefined);
+    let observed = false;
+
+    for (let hand = 0; hand < 30 && !observed; hand += 1) {
+      let view = runUntil(session, heroTurnOrOver);
+      while (!view.finished) {
+        const hero = view.heroView;
+        if (hero === null) throw new Error('Expected the hero decision');
+        if (hero.toCall > 0 && hero.legal.canRaise && hero.street !== 'preflop') {
+          const responsesBefore = session.getView().agentResponses;
+          session.act({ type: 'raise', to: 1 });
+          expect(session.getView().agentResponses).toBe(responsesBefore);
+          session.act({ type: 'fold' });
+          expect(session.getView().agentResponses).toBe(responsesBefore + 1);
+          observed = true;
+          break;
+        }
+        if (hero.toCall > 0) {
+          session.act(hero.street === 'preflop' && hero.legal.callAmount > 0 ? { type: 'call' } : { type: 'fold' });
+          view = runUntil(session, heroTurnOrOver);
+          continue;
+        }
+        session.act({ type: 'check' });
+        view = runUntil(session, heroTurnOrOver);
+      }
+      if (!observed && view.finished && hand < 29) {
+        session.nextHand();
+        view = runUntil(session, heroTurnOrOver);
+        while (!view.finished && view.heroView?.toCall === 0) {
+          session.act({ type: 'check' });
+          view = runUntil(session, heroTurnOrOver);
+        }
+      }
+    }
+
+    expect(observed).toBe(true);
+    unsubscribe();
+  });
+});
+
+describe('profileToPlay', () => {
+  /** A player who folds to almost every bet after the flop: the adaptive agents react strongly. */
+  const overFolder = {
+    heroFoldPost: 18,
+    heroFaceBetPost: 20,
+    heroFoldPre: 2,
+    heroFaceRaisePre: 10,
+    heroBetRaisePost: 3,
+    heroActPost: 30,
+    handsTracked: 40,
+  };
+  const flopStab = { heroInPot: true, street: 'flop' as const, canCheck: true, opponents: 1, situation: 'unopened' as const, heroInBlinds: true };
+  const twin: SeatAgentConfig = { kind: 'twin', twinId: 'ps-x', name: 'X', styleLabel: 'Balanced', profile: { ...BOTS.maniac.profile, enter: { ...BOTS.maniac.profile.enter } } };
+  const preset: SeatAgentConfig = { kind: 'preset', style: 'solid', name: 'Balanced' };
+
+  it('lets a preset agent adapt to the player', () => {
+    expect(profileToPlay(preset, true, overFolder, flopStab)).not.toEqual(BOTS.solid.profile);
+  });
+
+  it('never adapts a seated twin, so it keeps the cloned style', () => {
+    expect(profileToPlay(twin, true, overFolder, flopStab)).toEqual(BOTS.maniac.profile);
+  });
+
+  it('plays every base profile when adaptation is off', () => {
+    expect(profileToPlay(preset, false, overFolder, flopStab)).toEqual(BOTS.solid.profile);
+  });
+});

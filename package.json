@@ -1,0 +1,60 @@
+{
+  "name": "poker-lab-hackathon",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Six-player hold’em with adaptive local agents, completed-hand review and practice with play chips.",
+  "license": "Apache-2.0",
+  "author": "Jakub Paciorkowski",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "arena": "tsx scripts/arena.ts",
+    "schema-vs-solver": "tsx scripts/schema-vs-solver.ts",
+    "showdown-drills": "tsx scripts/generate-showdown-drills.ts",
+    "import-check": "tsx scripts/import-check.ts",
+    "schema-cases": "tsx scripts/schema-cases.ts",
+    "adaptation-benchmark": "tsx scripts/empirical-twin-benchmark.ts",
+    "demo-history": "tsx scripts/demo-history.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/schibsted-grotesk": "^5.3.0",
+    "firebase": "13.4.0",
+    "lucide-react": "^1.77.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "eslint": "^10.15.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.73.0",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ],
+    "overrides": {
+      "@firebase/firestore>@grpc/grpc-js": "1.13.7"
+    }
+  },
+  "packageManager": "pnpm@10.22.0+sha512.bf049efe995b28f527fd2b41ae0474ce29186f7edcb3bf545087bd61fbbebb2bf75362d1307fda09c2d288e1e499787ac12d4fcb617a974718a6051f2eee741c",
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

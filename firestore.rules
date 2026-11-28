@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// Each signed-in (anonymous) user may read and write only their own tree, users/{uid}/...
+// Poker Lab writes its study plans to users/{uid}/pokerReviews/{reviewId}.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

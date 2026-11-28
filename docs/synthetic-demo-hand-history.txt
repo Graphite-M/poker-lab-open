@@ -1,0 +1,767 @@
+Synthetic Demo Hand #2611200001:  Hold'em No Limit (5/10) - 2026/11/20 19:00:00
+Table 'Synthetic Demo' 6-max Seat #5 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+QuickQuincy: posts small blind 5
+Hero: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Kd 7c]
+RiverRita: folds
+LooseLou: folds
+TightTom: raises 20 to 30
+SteadyStella: folds
+QuickQuincy: folds
+Hero: calls 20
+*** FLOP *** [Qs 8d 3h]
+Hero: checks
+TightTom: bets 40
+Hero: calls 40
+*** TURN *** [Qs 8d 3h] [2c]
+Hero: checks
+TightTom: bets 100
+Hero: folds
+Uncalled bet (100) returned to TightTom
+TightTom collected 145 from pot
+*** SUMMARY ***
+Total pot 145 | Rake 0
+Board [Qs 8d 3h 2c]
+
+Synthetic Demo Hand #2611200002:  Hold'em No Limit (5/10) - 2026/11/20 19:01:00
+Table 'Synthetic Demo' 6-max Seat #6 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+Hero: posts small blind 5
+RiverRita: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Qh 5h]
+LooseLou: folds
+TightTom: folds
+SteadyStella: folds
+QuickQuincy: raises 15 to 25
+Hero: calls 20
+RiverRita: folds
+*** FLOP *** [Kh 5d 4c]
+Hero: checks
+QuickQuincy: bets 30
+Hero: calls 30
+*** TURN *** [Kh 5d 4c] [9s]
+Hero: checks
+QuickQuincy: bets 70
+Hero: calls 70
+*** RIVER *** [Kh 5d 4c 9s] [2h]
+Hero: checks
+QuickQuincy: bets 150
+Hero: calls 150
+*** SHOW DOWN ***
+Hero: shows [Qh 5h]
+QuickQuincy: shows [Kd Qs]
+QuickQuincy collected 560 from pot
+*** SUMMARY ***
+Total pot 560 | Rake 0
+Board [Kh 5d 4c 9s 2h]
+
+Synthetic Demo Hand #2611200003:  Hold'em No Limit (5/10) - 2026/11/20 19:02:00
+Table 'Synthetic Demo' 6-max Seat #5 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+QuickQuincy: posts small blind 5
+Hero: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Jc 4d]
+RiverRita: raises 20 to 30
+LooseLou: calls 30
+TightTom: folds
+SteadyStella: folds
+QuickQuincy: folds
+Hero: calls 20
+*** FLOP *** [Qh 8s 4s]
+Hero: checks
+RiverRita: bets 60
+LooseLou: folds
+Hero: calls 60
+*** TURN *** [Qh 8s 4s] [2c]
+Hero: checks
+RiverRita: bets 150
+Hero: calls 150
+*** RIVER *** [Qh 8s 4s 2c] [7d]
+Hero: checks
+RiverRita: bets 400
+Hero: calls 400
+*** SHOW DOWN ***
+Hero: shows [Jc 4d]
+RiverRita: shows [Ad Qd]
+RiverRita collected 1315 from pot
+*** SUMMARY ***
+Total pot 1315 | Rake 0
+Board [Qh 8s 4s 2c 7d]
+
+Synthetic Demo Hand #2611200004:  Hold'em No Limit (5/10) - 2026/11/20 19:03:00
+Table 'Synthetic Demo' 6-max Seat #4 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+SteadyStella: posts small blind 5
+QuickQuincy: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Ah Qc]
+Hero: calls 10
+RiverRita: calls 10
+LooseLou: folds
+TightTom: calls 10
+SteadyStella: calls 5
+QuickQuincy: checks
+*** FLOP *** [Qs 7d 2c]
+SteadyStella: checks
+QuickQuincy: checks
+Hero: checks
+RiverRita: checks
+TightTom: bets 25
+SteadyStella: folds
+QuickQuincy: folds
+Hero: calls 25
+RiverRita: folds
+*** TURN *** [Qs 7d 2c] [9h]
+Hero: checks
+TightTom: checks
+*** RIVER *** [Qs 7d 2c 9h] [3s]
+Hero: bets 50
+TightTom: calls 50
+*** SHOW DOWN ***
+Hero: shows [Ah Qc]
+TightTom: shows [Qh Td]
+Hero collected 200 from pot
+*** SUMMARY ***
+Total pot 200 | Rake 0
+Board [Qs 7d 2c 9h 3s]
+
+Synthetic Demo Hand #2611200005:  Hold'em No Limit (5/10) - 2026/11/20 19:04:00
+Table 'Synthetic Demo' 6-max Seat #2 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+LooseLou: posts small blind 5
+TightTom: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Kh Kd]
+SteadyStella: raises 20 to 30
+QuickQuincy: folds
+Hero: calls 30
+RiverRita: folds
+LooseLou: folds
+TightTom: folds
+*** FLOP *** [Ks 9d 4h]
+SteadyStella: checks
+Hero: checks
+*** TURN *** [Ks 9d 4h] [2c]
+SteadyStella: bets 60
+Hero: calls 60
+*** RIVER *** [Ks 9d 4h 2c] [7s]
+SteadyStella: checks
+Hero: bets 120
+SteadyStella: calls 120
+*** SHOW DOWN ***
+Hero: shows [Kh Kd]
+SteadyStella: shows [Ad Ac]
+Hero collected 435 from pot
+*** SUMMARY ***
+Total pot 435 | Rake 0
+Board [Ks 9d 4h 2c 7s]
+
+Synthetic Demo Hand #2611200006:  Hold'em No Limit (5/10) - 2026/11/20 19:05:00
+Table 'Synthetic Demo' 6-max Seat #1 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+RiverRita: posts small blind 5
+LooseLou: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [As Ts]
+TightTom: folds
+SteadyStella: folds
+QuickQuincy: folds
+Hero: raises 15 to 25
+RiverRita: folds
+LooseLou: folds
+Uncalled bet (15) returned to Hero
+Hero collected 25 from pot
+*** SUMMARY ***
+Total pot 25 | Rake 0
+
+Synthetic Demo Hand #2611200007:  Hold'em No Limit (5/10) - 2026/11/20 19:06:00
+Table 'Synthetic Demo' 6-max Seat #3 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+TightTom: posts small blind 5
+SteadyStella: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [7c 2d]
+QuickQuincy: folds
+Hero: folds
+RiverRita: raises 15 to 25
+LooseLou: folds
+TightTom: folds
+SteadyStella: folds
+Uncalled bet (15) returned to RiverRita
+RiverRita collected 25 from pot
+*** SUMMARY ***
+Total pot 25 | Rake 0
+
+Synthetic Demo Hand #2611200008:  Hold'em No Limit (5/10) - 2026/11/20 19:07:00
+Table 'Synthetic Demo' 6-max Seat #5 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+QuickQuincy: posts small blind 5
+Hero: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Ts 6s]
+RiverRita: folds
+LooseLou: folds
+TightTom: folds
+SteadyStella: folds
+QuickQuincy: calls 5
+Hero: checks
+*** FLOP *** [9s 5s 2h]
+QuickQuincy: bets 20
+Hero: calls 20
+*** TURN *** [9s 5s 2h] [Kd]
+QuickQuincy: bets 60
+Hero: calls 60
+*** RIVER *** [9s 5s 2h Kd] [Qc]
+QuickQuincy: checks
+Hero: checks
+*** SHOW DOWN ***
+Hero: shows [Ts 6s]
+QuickQuincy: shows [9d 8c]
+QuickQuincy collected 180 from pot
+*** SUMMARY ***
+Total pot 180 | Rake 0
+Board [9s 5s 2h Kd Qc]
+
+Synthetic Demo Hand #2611200009:  Hold'em No Limit (5/10) - 2026/11/20 19:08:00
+Table 'Synthetic Demo' 6-max Seat #4 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+SteadyStella: posts small blind 5
+QuickQuincy: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Jd Jc]
+Hero: raises 20 to 30
+RiverRita: folds
+LooseLou: folds
+TightTom: folds
+SteadyStella: folds
+QuickQuincy: calls 20
+*** FLOP *** [Ac 8d 3c]
+QuickQuincy: checks
+Hero: checks
+*** TURN *** [Ac 8d 3c] [5s]
+QuickQuincy: bets 40
+Hero: folds
+Uncalled bet (40) returned to QuickQuincy
+QuickQuincy collected 65 from pot
+*** SUMMARY ***
+Total pot 65 | Rake 0
+Board [Ac 8d 3c 5s]
+
+Synthetic Demo Hand #2611200010:  Hold'em No Limit (5/10) - 2026/11/20 19:09:00
+Table 'Synthetic Demo' 6-max Seat #6 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+Hero: posts small blind 5
+RiverRita: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Jh 3s]
+LooseLou: folds
+TightTom: folds
+SteadyStella: folds
+QuickQuincy: folds
+Hero: calls 5
+RiverRita: checks
+*** FLOP *** [Jc 9d 2h]
+Hero: bets 15
+RiverRita: calls 15
+*** TURN *** [Jc 9d 2h] [6c]
+Hero: bets 35
+RiverRita: raises 85 to 120
+Hero: calls 85
+*** RIVER *** [Jc 9d 2h 6c] [Kd]
+Hero: checks
+RiverRita: bets 200
+Hero: calls 200
+*** SHOW DOWN ***
+Hero: shows [Jh 3s]
+RiverRita: shows [Kh 9h]
+RiverRita collected 690 from pot
+*** SUMMARY ***
+Total pot 690 | Rake 0
+Board [Jc 9d 2h 6c Kd]
+
+Synthetic Demo Hand #2611200011:  Hold'em No Limit (5/10) - 2026/11/20 19:10:00
+Table 'Synthetic Demo' 6-max Seat #2 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+LooseLou: posts small blind 5
+TightTom: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Ac 9d]
+SteadyStella: folds
+QuickQuincy: folds
+Hero: raises 15 to 25
+RiverRita: folds
+LooseLou: folds
+TightTom: calls 15
+*** FLOP *** [9h 6d 2s]
+TightTom: checks
+Hero: bets 35
+TightTom: folds
+Uncalled bet (35) returned to Hero
+Hero collected 55 from pot
+*** SUMMARY ***
+Total pot 55 | Rake 0
+Board [9h 6d 2s]
+
+Synthetic Demo Hand #2611200012:  Hold'em No Limit (5/10) - 2026/11/20 19:11:00
+Table 'Synthetic Demo' 6-max Seat #5 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+QuickQuincy: posts small blind 5
+Hero: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Qd 4c]
+RiverRita: folds
+LooseLou: folds
+TightTom: folds
+SteadyStella: raises 15 to 25
+QuickQuincy: folds
+Hero: calls 15
+*** FLOP *** [Ks Td 4h]
+Hero: checks
+SteadyStella: bets 15
+Hero: calls 15
+*** TURN *** [Ks Td 4h] [3d]
+Hero: checks
+SteadyStella: bets 40
+Hero: calls 40
+*** RIVER *** [Ks Td 4h 3d] [8c]
+Hero: checks
+SteadyStella: bets 250
+Hero: calls 250
+*** SHOW DOWN ***
+Hero: shows [Qd 4c]
+SteadyStella: shows [Ah Kc]
+SteadyStella collected 665 from pot
+*** SUMMARY ***
+Total pot 665 | Rake 0
+Board [Ks Td 4h 3d 8c]
+
+Synthetic Demo Hand #2611200013:  Hold'em No Limit (5/10) - 2026/11/20 19:12:00
+Table 'Synthetic Demo' 6-max Seat #3 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+TightTom: posts small blind 5
+SteadyStella: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Kc Qc]
+QuickQuincy: folds
+Hero: raises 20 to 30
+RiverRita: folds
+LooseLou: folds
+TightTom: folds
+SteadyStella: folds
+Uncalled bet (20) returned to Hero
+Hero collected 25 from pot
+*** SUMMARY ***
+Total pot 25 | Rake 0
+
+Synthetic Demo Hand #2611200014:  Hold'em No Limit (5/10) - 2026/11/20 19:13:00
+Table 'Synthetic Demo' 6-max Seat #1 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+RiverRita: posts small blind 5
+LooseLou: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [5d 5c]
+TightTom: folds
+SteadyStella: folds
+QuickQuincy: folds
+Hero: raises 15 to 25
+RiverRita: folds
+LooseLou: calls 15
+*** FLOP *** [Kh 9c 4d]
+LooseLou: checks
+Hero: checks
+*** TURN *** [Kh 9c 4d] [2s]
+LooseLou: bets 30
+Hero: folds
+Uncalled bet (30) returned to LooseLou
+LooseLou collected 55 from pot
+*** SUMMARY ***
+Total pot 55 | Rake 0
+Board [Kh 9c 4d 2s]
+
+Synthetic Demo Hand #2611200015:  Hold'em No Limit (5/10) - 2026/11/20 19:14:00
+Table 'Synthetic Demo' 6-max Seat #4 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+SteadyStella: posts small blind 5
+QuickQuincy: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Ad 5s]
+Hero: folds
+RiverRita: raises 20 to 30
+LooseLou: folds
+TightTom: folds
+SteadyStella: folds
+QuickQuincy: folds
+Uncalled bet (20) returned to RiverRita
+RiverRita collected 25 from pot
+*** SUMMARY ***
+Total pot 25 | Rake 0
+
+Synthetic Demo Hand #2611200016:  Hold'em No Limit (5/10) - 2026/11/20 19:15:00
+Table 'Synthetic Demo' 6-max Seat #5 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+QuickQuincy: posts small blind 5
+Hero: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [As Kd]
+RiverRita: folds
+LooseLou: folds
+TightTom: folds
+SteadyStella: folds
+QuickQuincy: calls 5
+Hero: raises 30 to 40
+QuickQuincy: calls 30
+*** FLOP *** [Kc 9s 5d]
+QuickQuincy: checks
+Hero: bets 55
+QuickQuincy: folds
+Uncalled bet (55) returned to Hero
+Hero collected 80 from pot
+*** SUMMARY ***
+Total pot 80 | Rake 0
+Board [Kc 9s 5d]
+
+Synthetic Demo Hand #2611200017:  Hold'em No Limit (5/10) - 2026/11/20 19:16:00
+Table 'Synthetic Demo' 6-max Seat #6 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+Hero: posts small blind 5
+RiverRita: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Kc 8h]
+LooseLou: folds
+TightTom: folds
+SteadyStella: raises 20 to 30
+QuickQuincy: folds
+Hero: calls 25
+RiverRita: folds
+*** FLOP *** [Ts 8d 2c]
+Hero: checks
+SteadyStella: bets 20
+Hero: calls 20
+*** TURN *** [Ts 8d 2c] [Qh]
+Hero: checks
+SteadyStella: bets 90
+Hero: calls 90
+*** RIVER *** [Ts 8d 2c Qh] [3h]
+Hero: checks
+SteadyStella: bets 220
+Hero: calls 220
+*** SHOW DOWN ***
+Hero: shows [Kc 8h]
+SteadyStella: shows [Ah Qd]
+SteadyStella collected 730 from pot
+*** SUMMARY ***
+Total pot 730 | Rake 0
+Board [Ts 8d 2c Qh 3h]
+
+Synthetic Demo Hand #2611200018:  Hold'em No Limit (5/10) - 2026/11/20 19:17:00
+Table 'Synthetic Demo' 6-max Seat #2 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+LooseLou: posts small blind 5
+TightTom: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Th 9h]
+SteadyStella: raises 20 to 30
+QuickQuincy: folds
+Hero: folds
+RiverRita: folds
+LooseLou: folds
+TightTom: folds
+Uncalled bet (20) returned to SteadyStella
+SteadyStella collected 25 from pot
+*** SUMMARY ***
+Total pot 25 | Rake 0
+
+Synthetic Demo Hand #2611200019:  Hold'em No Limit (5/10) - 2026/11/20 19:18:00
+Table 'Synthetic Demo' 6-max Seat #1 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+RiverRita: posts small blind 5
+LooseLou: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Qs Jd]
+TightTom: folds
+SteadyStella: folds
+QuickQuincy: folds
+Hero: raises 15 to 25
+RiverRita: folds
+LooseLou: calls 15
+*** FLOP *** [Qh 7c 3d]
+LooseLou: checks
+Hero: bets 35
+LooseLou: calls 35
+*** TURN *** [Qh 7c 3d] [8s]
+LooseLou: checks
+Hero: bets 80
+LooseLou: calls 80
+*** RIVER *** [Qh 7c 3d 8s] [2h]
+LooseLou: checks
+Hero: checks
+*** SHOW DOWN ***
+Hero: shows [Qs Jd]
+LooseLou: shows [Ts 9s]
+Hero collected 285 from pot
+*** SUMMARY ***
+Total pot 285 | Rake 0
+Board [Qh 7c 3d 8s 2h]
+
+Synthetic Demo Hand #2611200020:  Hold'em No Limit (5/10) - 2026/11/20 19:19:00
+Table 'Synthetic Demo' 6-max Seat #5 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+QuickQuincy: posts small blind 5
+Hero: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [6d 2c]
+RiverRita: folds
+LooseLou: folds
+TightTom: folds
+SteadyStella: folds
+QuickQuincy: calls 5
+Hero: checks
+*** FLOP *** [Kd Jh 9s]
+QuickQuincy: bets 10
+Hero: folds
+Uncalled bet (10) returned to QuickQuincy
+QuickQuincy collected 20 from pot
+*** SUMMARY ***
+Total pot 20 | Rake 0
+Board [Kd Jh 9s]
+
+Synthetic Demo Hand #2611200021:  Hold'em No Limit (5/10) - 2026/11/20 19:20:00
+Table 'Synthetic Demo' 6-max Seat #4 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+SteadyStella: posts small blind 5
+QuickQuincy: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Ts Tc]
+Hero: raises 20 to 30
+RiverRita: folds
+LooseLou: raises 60 to 90
+TightTom: folds
+SteadyStella: folds
+QuickQuincy: folds
+Hero: calls 60
+*** FLOP *** [Ah Kc 5d]
+Hero: checks
+LooseLou: bets 100
+Hero: calls 100
+*** TURN *** [Ah Kc 5d] [7s]
+Hero: checks
+LooseLou: bets 220
+Hero: folds
+Uncalled bet (220) returned to LooseLou
+LooseLou collected 395 from pot
+*** SUMMARY ***
+Total pot 395 | Rake 0
+Board [Ah Kc 5d 7s]
+
+Synthetic Demo Hand #2611200022:  Hold'em No Limit (5/10) - 2026/11/20 19:21:00
+Table 'Synthetic Demo' 6-max Seat #3 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+TightTom: posts small blind 5
+SteadyStella: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Ah Jh]
+QuickQuincy: folds
+Hero: raises 20 to 30
+RiverRita: folds
+LooseLou: calls 30
+TightTom: folds
+SteadyStella: folds
+*** FLOP *** [Jc 7h 4h]
+Hero: bets 45
+LooseLou: calls 45
+*** TURN *** [Jc 7h 4h] [2d]
+Hero: bets 100
+LooseLou: calls 100
+*** RIVER *** [Jc 7h 4h 2d] [Kd]
+Hero: checks
+LooseLou: checks
+*** SHOW DOWN ***
+Hero: shows [Ah Jh]
+LooseLou: shows [Js Ts]
+Hero collected 365 from pot
+*** SUMMARY ***
+Total pot 365 | Rake 0
+Board [Jc 7h 4h 2d Kd]
+
+Synthetic Demo Hand #2611200023:  Hold'em No Limit (5/10) - 2026/11/20 19:22:00
+Table 'Synthetic Demo' 6-max Seat #5 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+QuickQuincy: posts small blind 5
+Hero: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [9c 7c]
+RiverRita: folds
+LooseLou: raises 20 to 30
+TightTom: folds
+SteadyStella: folds
+QuickQuincy: folds
+Hero: calls 20
+*** FLOP *** [Qs 8h 2d]
+Hero: checks
+LooseLou: bets 40
+Hero: calls 40
+*** TURN *** [Qs 8h 2d] [Kc]
+Hero: checks
+LooseLou: bets 100
+Hero: folds
+Uncalled bet (100) returned to LooseLou
+LooseLou collected 145 from pot
+*** SUMMARY ***
+Total pot 145 | Rake 0
+Board [Qs 8h 2d Kc]
+
+Synthetic Demo Hand #2611200024:  Hold'em No Limit (5/10) - 2026/11/20 19:23:00
+Table 'Synthetic Demo' 6-max Seat #2 is the button
+Seat 1: Hero (1000 in chips)
+Seat 2: RiverRita (1000 in chips)
+Seat 3: LooseLou (1000 in chips)
+Seat 4: TightTom (1000 in chips)
+Seat 5: SteadyStella (1000 in chips)
+Seat 6: QuickQuincy (1000 in chips)
+LooseLou: posts small blind 5
+TightTom: posts big blind 10
+*** HOLE CARDS ***
+Dealt to Hero [Ad Kc]
+SteadyStella: folds
+QuickQuincy: folds
+Hero: raises 20 to 30
+RiverRita: raises 60 to 90
+LooseLou: folds
+TightTom: folds
+Hero: calls 60
+*** FLOP *** [Kh 6s 3d]
+Hero: checks
+RiverRita: bets 120
+Hero: calls 120
+*** TURN *** [Kh 6s 3d] [9c]
+Hero: checks
+RiverRita: checks
+*** RIVER *** [Kh 6s 3d 9c] [4h]
+Hero: bets 150
+RiverRita: calls 150
+*** SHOW DOWN ***
+Hero: shows [Ad Kc]
+RiverRita: shows [Qd Qc]
+Hero collected 735 from pot
+*** SUMMARY ***
+Total pot 735 | Rake 0
+Board [Kh 6s 3d 9c 4h]
