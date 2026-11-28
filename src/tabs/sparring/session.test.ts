@@ -308,9 +308,11 @@ describe('SparringSession', () => {
   it('clears open-policy observations on selection changes and reset', () => {
     const session = newSession(37);
     expect(session.getView().agentPolicy).toBe('r16');
+    expect(session.getView().seats[1]?.name).toBe('R16 Open 1');
     session.setAgentPolicy('r14');
     expect(session.getView().agentPolicy).toBe('r16');
     expect(session.getView().pendingAgentPolicy).toBe('r14');
+    expect(session.getView().seats[1]?.name).toBe('R16 Open 1');
     expect(session.getView().agentResponses).toBe(0);
     expect(session.getView().agentPolicyDecisions).toBe(0);
 
@@ -319,6 +321,7 @@ describe('SparringSession', () => {
     session.nextHand();
     expect(session.getView().agentPolicy).toBe('r14');
     expect(session.getView().pendingAgentPolicy).toBeNull();
+    expect(session.getView().seats[1]?.name).toBe('R14 Open 1');
     expect(session.getView().agentResponses).toBe(0);
     expect(session.getView().agentPolicyDecisions).toBe(0);
 
@@ -328,6 +331,7 @@ describe('SparringSession', () => {
     playHandWithHeroDecision(session);
     session.nextHand();
     expect(session.getView().agentPolicy).toBe('r15');
+    expect(session.getView().seats[1]?.name).toBe('R15 Open 1');
     expect(session.getView().agentResponses).toBe(0);
     session.resetAgentLearning();
     expect(session.getView().agentResponses).toBe(0);

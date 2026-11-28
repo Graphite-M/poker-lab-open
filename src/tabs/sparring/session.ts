@@ -308,6 +308,10 @@ export class SparringSession {
     this.cancelTimer();
     this.epoch += 1;
     this.agentsState[seatIdx - 1] = normalizeSeatAgent(agent);
+    if (this.policyState !== 'style') {
+      this.policyMemories[seatIdx - 1] = createOpenAgentMemory(this.policyState);
+      this.policyResponses[seatIdx - 1] = 0;
+    }
     if (this.persistSettings) saveSeatLineup(this.agentsState);
     this.redealForLineupChange();
   }
@@ -317,6 +321,9 @@ export class SparringSession {
     this.cancelTimer();
     this.epoch += 1;
     this.agentsState = defaultSeatLineup();
+    this.policyMemories = this.newPolicyMemories(this.policyState);
+    this.policyResponses = Array(OPPONENT_SEAT_COUNT).fill(0) as number[];
+    this.policyDecisions = 0;
     if (this.persistSettings) saveSeatLineup(this.agentsState);
     this.redealForLineupChange();
   }
