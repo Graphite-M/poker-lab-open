@@ -10,9 +10,24 @@ Play a hand with practice chips or open **Stats → Load demo hands** and choose
 
 To check Nano, open the game with `?nano-check` and choose **Run five hands**. Each fictional hand gets a record with its response source and timing. **Download JSON** saves the results. Chrome's model availability depends on the computer and profile. [Chrome requirements](https://developer.chrome.com/docs/ai/get-started)
 
+## Verified in release 1.0.1
+
+On November 28, 2026, the Jack-four hand was opened in Chrome Dev 160.0.8171.0. On both the public site and a configured local checkout, zero model requests were sent before consent. Each sent one request to Gemini 3.5 Flash Lite after consent.
+
+| Where | Observed result |
+| --- | --- |
+| Public demo, Chrome Stable 158.0.8127.37 with Nano installed | After warm-up, the tab went offline. All five hands received a fresh device answer that passed the app's checks. The tab made zero network requests. On three hands the model selected a different question from the default. Median inference time was 1.70 s. [Five device results](verification/nano-public-1.0.1.json) |
+| Clean localhost build, same Chrome Stable | All five hands received a fresh, accepted Nano answer while the tab was offline. The tab made zero network requests. Two selections differed from the default. [Five local results](verification/nano-localhost-1.0.1.json) |
+| Public demo, regular signed-out Chrome Dev | Gemini selected the break-even call-price question in 0.9 s. The app verified the selection. [Public test](verification/hosted-cloud-1.0.1.json) |
+| Public demo, Chrome Dev Incognito | App Check returned HTTP 200. After consent, Gemini answered in 2.7 s and the app accepted its selection. [Incognito test](verification/hosted-cloud-1.0.1.json) |
+| Configured localhost, Chrome Dev | App Check and the model request both returned HTTP 200. The app accepted the question. [Local test](verification/localhost-cloud-1.0.1.json) |
+| Clean localhost without cloud configuration or a ready Nano model | The app displayed the rule-book coach and identified the missing cloud configuration. |
+
+A fresh isolated Chrome Dev profile also received a 403 from App Check on the public site. The local game remained playable. These checks measure routing, privacy and validation of a model-selected question. Improvement in a player's poker skill was not measured.
+
 ## Firebase configuration
 
-A clone runs without credentials. Chrome can use an installed Nano model on localhost. To use the cloud locally, connect your own Firebase web app using the settings in `.env.example` and register a private development token with Firebase App Check for your web app. Store the token only in your local development configuration. A fresh, unregistered browser is expected to be rejected by App Check. [Local development provider](https://firebase.google.com/docs/app-check/web/debug-provider) Keep credentials outside version control. [Firebase hybrid inference](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started) · [App Check for web](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider)
+A clone runs without credentials. Chrome can use an installed Nano model on localhost. To try the cloud locally, register your own Firebase web app and a private App Check development token. Copy `.env.example` to `.env.local` in the repository root, fill in your web app settings and registered token, then run `pnpm dev`. The production build excludes development tokens. [Local development provider](https://firebase.google.com/docs/app-check/web/debug-provider) · [Firebase hybrid inference](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started) · [App Check for web](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider)
 
 In the hosted demo, the browser reads the Firebase web configuration at `/__/firebase/init.json`. The host supplies the **public** reCAPTCHA Enterprise site identifier in the `X-Poker-AppCheck-Site` response header on `/index.html`. Cloud requests still require an App Check token. This lets the repository and the demo use identical game files. Deployments on another Firebase project can set `VITE_FIREBASE_PROJECT_ID` to its project ID at build time.
 

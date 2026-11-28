@@ -5,9 +5,9 @@ Learn when a river call loses chips. Play six-handed hold’em against five loca
 <a href="https://poker-lab-hackathon.web.app/"><img src="./docs/media/open-demo.svg" width="170" height="42" alt="Open live demo" /></a>
 <a href="./src/game/juryAgents.ts"><img src="./docs/media/browse-source.svg" width="164" height="42" alt="Browse source" /></a>
 
-[Walkthrough](#try-it-in-three-minutes) · [Agents](#the-three-open-agents) · [Coach](docs/COACH.md) · [Local setup](#run-locally)
+[Walkthrough](#try-it-in-three-minutes) · [Agents](#the-three-open-agents) · [Coach results](docs/COACH.md#verified-in-release-101) · [Local setup](#run-locally)
 
-[![Poker Lab at the six-handed table with R16 Open active and R14 Open selected for the next hand.](docs/media/open-agents.png)](https://poker-lab-hackathon.web.app/)
+[![The six-handed R16 Open table on a seven, ace and eight flop, with 35 chips in the pot.](docs/media/open-agents.png)](https://poker-lab-hackathon.web.app/)
 
 ## Try it in three minutes
 
