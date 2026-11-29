@@ -130,6 +130,21 @@ describe('SparringSession', () => {
     expect(session.getView()).toBe(paused);
   });
 
+  it('keeps pace and hints when the table view unmounts and mounts again', () => {
+    const session = newSession(47);
+    const unsubscribe = session.subscribe(() => undefined);
+    session.setPace('fast');
+    session.setHintsEnabled(true);
+    unsubscribe();
+
+    expect(session.getView().pace).toBe('fast');
+    expect(session.getView().hintsEnabled).toBe(true);
+    const resubscribe = session.subscribe(() => undefined);
+    expect(session.getView().pace).toBe('fast');
+    expect(session.getView().hintsEnabled).toBe(true);
+    resubscribe();
+  });
+
   it('does not start the bots for a hand dealt while nobody is watching', () => {
     const session = newSession(3);
     const unsubscribe = session.subscribe(() => undefined);

@@ -356,8 +356,6 @@ function PhaseDock({ table, hints }: { table: TableView; hints: boolean }): Reac
 export function SparringTab(): ReactElement {
   const table = useSyncExternalStore(sparring.subscribe, sparring.getView);
   useWarmDeviceModel();
-  const [pace, setPace] = useState<Pace>('slow');
-  const [hints, setHints] = useState(false);
   const [lineupOpen, setLineupOpen] = useState(false);
   const lineupOpener = useRef<HTMLButtonElement | null>(null);
 
@@ -403,21 +401,23 @@ export function SparringTab(): ReactElement {
                 <span className="text-chalk-soft">{handsText(table.sessionHands)}</span>
               </Chip>
             )}
-            <span className="inline-flex items-center gap-1.5">
-              <Toggle
-                label="Adaptive style"
-                checked={table.adaptiveEnabled}
-                onChange={(on) => {
-                  sparring.setAdaptiveEnabled(on);
-                }}
-                chip={<AdaptiveStatus table={table} />}
-              />
-              <InfoTip term="Adaptive style">
-                This switch changes preset agents’ base playing style. LEM R9 keeps learning from public actions either way. Style Twins keep their saved style.
-              </InfoTip>
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <Toggle
+                  label="Adaptive style"
+                  checked={table.adaptiveEnabled}
+                  onChange={(on) => {
+                    sparring.setAdaptiveEnabled(on);
+                  }}
+                />
+                <InfoTip term="Adaptive style">
+                  This switch changes preset agents’ base playing style. LEM R9 keeps learning from public actions either way. Style Twins keep their saved style.
+                </InfoTip>
+              </div>
+              <AdaptiveStatus table={table} />
               <AdaptiveHelp table={table} />
               <R9Status table={table} />
-            </span>
+            </div>
           </>
         }
         actions={
@@ -459,7 +459,7 @@ export function SparringTab(): ReactElement {
         className={`${table.phase === 'heroTurn' ? 'max-md:sticky max-md:bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+8px)] max-md:z-30' : ''} mx-auto mt-3 min-h-[116px] max-w-[740px]`}
       >
         {table.problem !== null && <p className="mb-3 text-center text-[14px] text-loss">{table.problem}</p>}
-        <PhaseDock table={table} hints={hints} />
+        <PhaseDock table={table} hints={table.hintsEnabled} />
       </div>
 
       <div className="table-secondary-controls flex flex-wrap items-center gap-3">
@@ -483,16 +483,17 @@ export function SparringTab(): ReactElement {
           <span className="sm:hidden">Agents</span>
           <span className="hidden sm:inline">Agents &amp; Style Twins</span>
         </Button>
-        <Toggle label="Hints" checked={hints} onChange={setHints} />
+        <Toggle
+          label="Hints"
+          checked={table.hintsEnabled}
+          onChange={(on) => sparring.setHintsEnabled(on)}
+        />
         <Segmented
           label="Pace"
           options={PACE_OPTIONS}
-          value={pace}
+          value={table.pace}
           compact
-          onChange={(next) => {
-            setPace(next);
-            sparring.setPace(next);
-          }}
+          onChange={(next) => sparring.setPace(next)}
         />
       </div>
 

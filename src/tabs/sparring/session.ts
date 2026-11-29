@@ -110,6 +110,8 @@ export interface TableView {
   seatAgents: readonly SeatAgentConfig[];
   nextTableSize: number;
   r9Learning: R9LearningSummary;
+  pace: Pace;
+  hintsEnabled: boolean;
   adaptiveEnabled: boolean;
   heroTendencies: HeroTendencies;
   adaptationSummary: AdaptationSummary;
@@ -188,13 +190,14 @@ export class SparringSession {
   private problem: string | null = null;
   private review: HeroDecision[] = [];
   private finishedHand: FinishedHand | null = null;
-  private delayMs = AGENT_DELAY_MS.slow;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private epoch = 0;
   private agentsState: SeatAgentConfig[];
   private tableSize: number;
   private nextTableSize: number;
   private adaptiveState: boolean;
+  private paceState: Pace = 'slow';
+  private hintsState = false;
   private readonly r9AgentFactory: (seat: number) => R9Agent;
   private readonly r9RandomForSeat: (seat: number) => Rng;
   private r9Agents: R9Agent[];
@@ -276,7 +279,17 @@ export class SparringSession {
   }
 
   setPace(pace: Pace): void {
-    this.delayMs = AGENT_DELAY_MS[pace];
+    if (this.paceState === pace) return;
+    this.cancelTimer();
+    this.paceState = pace;
+    this.publish();
+    this.schedule();
+  }
+
+  setHintsEnabled(on: boolean): void {
+    if (this.hintsState === on) return;
+    this.hintsState = on;
+    this.publish();
   }
 
   /** Plays the hero's action. Ignored when it is not the hero's turn. */
@@ -426,7 +439,7 @@ export class SparringSession {
     const expectedEpoch = this.epoch;
     this.timer = setTimeout(() => {
       if (this.epoch === expectedEpoch) this.moveAgent();
-    }, this.delayMs);
+    }, AGENT_DELAY_MS[this.paceState]);
   }
 
   private moveAgent(): void {
@@ -542,6 +555,8 @@ export class SparringSession {
       seatAgents: this.agentsState.slice(0, this.tableSize - 1).map(cloneSeatAgent),
       nextTableSize: this.nextTableSize,
       r9Learning: this.r9LearningSummary(),
+      pace: this.paceState,
+      hintsEnabled: this.hintsState,
       adaptiveEnabled: this.adaptiveState,
       heroTendencies: { ...this.tendenciesState },
       adaptationSummary: summarizeAdaptation(this.tendenciesState, this.adaptiveState),

@@ -45,7 +45,7 @@ The original six-seat table is included under Apache 2.0. Its public build repro
 
 ## Run locally
 
-[Download Poker Lab](https://github.com/Graphite-M/poker-lab-open/releases/download/v1.4.0/Poker-Lab.zip), extract it and follow **PLAY.md**. To build from source, use Node.js 22.12 or newer and pnpm 10.22.
+[Download Poker Lab](https://github.com/Graphite-M/poker-lab-open/releases/latest/download/Poker-Lab.zip), extract it and follow **PLAY.md**. To build from source, use Node.js 22.12 or newer and pnpm 10.22.
 
 ```sh
 pnpm install --frozen-lockfile
