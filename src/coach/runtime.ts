@@ -20,8 +20,9 @@ import { DeviceWarmup, nextGestureOnWindow, type WarmAttempt, type WarmupView } 
  * file under an open tab. Then every answer comes from the rule-book coach with a plain reason, and
  * the next request tries the import again; nothing waits forever and no click does nothing.
  *
- * Gemini Nano is warmed up once Play Table or Stats opens (`warmDeviceModel`, see `warmup.ts`), so the
- * first hand of a visit does not wait for Chrome to load the model.
+ * Gemini Nano is warmed up through Chrome's local Prompt API once Play Table or Stats opens
+ * (`warmDeviceModel`, see `warmup.ts`). This path does not initialize Firebase or send a model request
+ * to a server, so the first hand can be prepared locally before any cloud-consent choice.
  */
 
 type FirebaseModule = typeof import('./firebase');
@@ -222,16 +223,7 @@ export class CoachRuntime {
   }
 
   private async warmOnce(): Promise<WarmAttempt> {
-    const runtime = await this.ready();
-    if (runtime.status !== 'ready') {
-      const attempt = await warmNativeDeviceModel(DEVICE_HAND_SYSTEM_INSTRUCTION);
-      if (attempt.status === 'notReady') await this.refreshDeviceModel();
-      else if (this.view.deviceModel !== 'available') this.update({ deviceModel: 'available' });
-      return attempt;
-    }
-    if (!runtime.policy.enabled) return { status: 'notReady' };
-    const firebase = await this.loadFirebase();
-    const attempt = await firebase.warmDeviceModel(runtime.ai, DEVICE_HAND_SYSTEM_INSTRUCTION);
+    const attempt = await warmNativeDeviceModel(DEVICE_HAND_SYSTEM_INSTRUCTION);
     if (attempt.status === 'notReady') await this.refreshDeviceModel();
     else if (this.view.deviceModel !== 'available') this.update({ deviceModel: 'available' });
     return attempt;

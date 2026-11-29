@@ -55,7 +55,7 @@ describe('contradictory legacy coaching is rejected by the actual hand-answer pa
 
     it(`does not display legacy cloud prose: ${text}`, async () => {
       const { environment } = stubEnvironment({ source: 'in_cloud', text: JSON.stringify({ take: text }) }, 'unavailable');
-      const answer = await explainHand(nineFiveFacts, environment);
+      const answer = await explainHand(nineFiveFacts, environment, { consented: true });
       expect(answer.source).toBe('offline');
       expect(answer.offlineCause).toBe('rejected');
       expect(JSON.stringify(answer.content)).not.toContain(text);

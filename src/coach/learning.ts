@@ -1,4 +1,5 @@
 import { seedFrom, type DecisionFact, type HandFacts, type PlanAction } from './facts';
+import { evaluateRiverPriceBet } from './riverPrice';
 import { oddsBasisText } from './wording';
 import { lessonDecision } from './wording';
 
@@ -19,6 +20,23 @@ export interface LearningQuestionView {
   options: readonly { value: string; label: string }[];
   answer: string;
   explanation: string;
+  riverPriceResult?: RiverPriceQuestionResult;
+}
+
+export interface RiverPriceQuestionResult {
+  requestedBetChips: number | null;
+  acceptedBetChips: number;
+  priceSource: 'requested' | 'fallback';
+  callValueChips: number;
+  correctAction: 'call' | 'fold';
+}
+
+export interface RiverPriceGenerationBounds {
+  questionId: string;
+  minBetChips: number;
+  maxBetChips: number;
+  /** Every safe, legal integer amount, with no action or value labels. */
+  betRanges: Array<{ minChips: number; maxChips: number }>;
 }
 
 const STREET: Readonly<Record<DecisionFact['street'], string>> = {
@@ -82,6 +100,35 @@ export function learningQuestionChoices(facts: HandFacts): LearningQuestionChoic
   return choices;
 }
 
+/** Prompt-safe legal amount bounds for a model-authored price; no answer or range model is returned. */
+export function riverPriceGenerationBounds(facts: HandFacts): RiverPriceGenerationBounds | null {
+  const focus = lessonDecision(facts) ?? facts.decisions.at(-1);
+  const exercise = focus?.riverPriceExercise;
+  if (
+    focus === undefined || exercise == null || exercise.betStepChips !== 1 ||
+    exercise.alternativeBetCount < 8 || exercise.callRanges.length === 0 || exercise.foldRanges.length === 0
+  ) return null;
+  const betRanges = [...exercise.callRanges, ...exercise.foldRanges]
+    .map(({ minChips, maxChips }) => ({ minChips, maxChips }))
+    .sort((left, right) => left.minChips - right.minChips);
+  const mergedBetRanges = betRanges.reduce<Array<{ minChips: number; maxChips: number }>>((merged, range) => {
+    const previous = merged.at(-1);
+    if (previous !== undefined && range.minChips <= previous.maxChips + 1) {
+      previous.maxChips = Math.max(previous.maxChips, range.maxChips);
+    } else {
+      merged.push({ ...range });
+    }
+    return merged;
+  }, []);
+  if (mergedBetRanges.length === 0) return null;
+  return {
+    questionId: learningQuestionId(focus.step, 'riverPrice'),
+    minBetChips: exercise.minBetChips,
+    maxBetChips: exercise.maxBetChips,
+    betRanges: mergedBetRanges,
+  };
+}
+
 export function learningChoiceLines(facts: HandFacts): string[] {
   return learningQuestionChoices(facts).flatMap((choice) => {
     const decision = facts.decisions.find((entry) => entry.step === choice.step);
@@ -115,12 +162,12 @@ export function questionSelectionContext(facts: HandFacts): string[] {
   return lines;
 }
 
-export function followUpQuestion(facts: HandFacts, id: string | null): LearningQuestionView | null {
+export function followUpQuestion(facts: HandFacts, id: string | null, requestedBetChips?: unknown): LearningQuestionView | null {
   if (id === null) return null;
   const choice = learningQuestionChoices(facts).find((entry) => entry.id === id);
   if (choice === undefined) return null;
   const decision = facts.decisions.find((entry) => entry.step === choice.step);
-  return decision === undefined ? null : buildQuestion(facts, decision, choice.kind, true);
+  return decision === undefined ? null : buildQuestion(facts, decision, choice.kind, true, requestedBetChips);
 }
 
 export function defaultFollowUpQuestion(facts: HandFacts): LearningQuestionView | null {
@@ -155,12 +202,18 @@ function questionContext(facts: HandFacts, decision: DecisionFact, includePlanRu
 }
 
 function questionSelectionLine(facts: HandFacts, decision: DecisionFact, choice: LearningQuestionChoice): string {
+  const riverBounds = choice.kind === 'riverPrice' ? riverPriceGenerationBounds(facts) : null;
+  const allowedRiverPrices = riverBounds?.betRanges
+    .map((range) => range.minChips === range.maxChips ? String(range.minChips) : `${String(range.minChips)}–${String(range.maxChips)}`)
+    .join(', ');
   const topic = choice.kind === 'callPrice'
     ? 'ask for the break-even win share using the pot and call amount'
     : choice.kind === 'oddsBasis'
       ? 'ask which opponent hands the estimate uses'
       : choice.kind === 'riverPrice'
-        ? 'ask whether to call or fold at a different legal river price, holding the one-opponent range constant'
+        ? riverBounds === null
+          ? 'ask whether to call or fold at the locally chosen legal river price, holding the same opponent range constant'
+          : `choose another whole-chip river bet from the allowed sizes ${String(allowedRiverPrices)} chips; the app checks it and computes the answer under the same-range assumption`
       : 'ask which rule determines the plan';
   return `${choice.id}: ${topic}. ${selectionFocusSummary(facts, decision)}`;
 }
@@ -226,8 +279,8 @@ function availableReasons(decision: DecisionFact): DecisionFact['decidedBy'][] {
   return reasons;
 }
 
-function buildQuestion(facts: HandFacts, decision: DecisionFact, kind: LearningQuestionKind, isFollowUp: boolean): LearningQuestionView {
-  if (kind === 'riverPrice') return buildRiverPriceQuestion(facts, decision);
+function buildQuestion(facts: HandFacts, decision: DecisionFact, kind: LearningQuestionKind, isFollowUp: boolean, requestedBetChips?: unknown): LearningQuestionView {
+  if (kind === 'riverPrice') return buildRiverPriceQuestion(facts, decision, requestedBetChips);
 
   const context = kind === 'callPrice' || kind === 'oddsBasis'
     ? decisionPriceContext(facts, decision)
@@ -276,43 +329,50 @@ function oneDecimal(value: number): string {
   return String(Math.round(value * 10) / 10);
 }
 
-function riverPriceOptions(facts: HandFacts, decision: DecisionFact): Array<{ value: string; label: string }> {
-  const exercise = decision.riverPriceExercise;
-  if (exercise == null) return [];
+function riverPriceOptions(facts: HandFacts, decision: DecisionFact, betChips: number): Array<{ value: string; label: string }> {
   const actions = [
     { value: 'call', label: 'Call' },
     { value: 'fold', label: 'Fold' },
   ];
-  const stableKey = `${facts.cards}:${decision.board}:${String(decision.step)}:${oneDecimal(exercise.testBetChips)}`;
+  const stableKey = `${facts.cards}:${decision.board}:${String(decision.step)}:${oneDecimal(betChips)}`;
   return seedFrom(stableKey) % 2 === 0 ? actions : actions.reverse();
 }
 
-function buildRiverPriceQuestion(facts: HandFacts, decision: DecisionFact): LearningQuestionView {
+export function buildRiverPriceQuestion(facts: HandFacts, decision: DecisionFact, requestedBetChips?: unknown): LearningQuestionView {
   const exercise = decision.riverPriceExercise;
   if (exercise == null || decision.street !== 'river' || decision.toCallChips <= 0 || decision.opponentsLeft !== 1) {
     throw new Error('A river price question needs a verified heads-up counterfactual.');
   }
 
-  const potBeforeBet = decision.potChips - decision.toCallChips;
-  if (potBeforeBet <= 0) throw new Error('A river price question needs a positive pot before the bet.');
+  const solution = evaluateRiverPriceBet(exercise, requestedBetChips) ?? evaluateRiverPriceBet(exercise, exercise.defaultBetChips);
+  if (solution === null) throw new Error('A river price question needs a locally verified price.');
   const range = oddsBasisText(decision.oddsBasis, facts.kind);
-  const value = oneDecimal(Math.abs(exercise.callValueChips));
-  const sign = exercise.callValueChips > 0 ? '+' : '−';
+  const value = oneDecimal(Math.abs(solution.callValueChips));
+  const sign = solution.callValueChips > 0 ? '+' : '−';
+  const proposed = Number.isSafeInteger(requestedBetChips) ? requestedBetChips as number : null;
+  const priceSource = solution.betChips === proposed ? 'requested' : 'fallback';
   return {
     id: learningQuestionId(decision.step, 'riverPrice'),
     kind: 'riverPrice',
     step: decision.step,
     context: [
       `River on board ${decision.board}, your cards ${facts.cards}.`,
-      `Pot before the recorded bet ${String(potBeforeBet)} chips; the recorded bet was ${String(decision.toCallChips)} chips.`,
-      `Counterfactual: suppose the same opponent instead bet ${oneDecimal(exercise.testBetChips)} chips.`,
+      `Pot before the recorded bet ${String(exercise.potBeforeBetChips)} chips; the recorded bet was ${String(exercise.recordedBetChips)} chips.`,
+      `Counterfactual: suppose the same opponent instead bet ${oneDecimal(solution.betChips)} chips.`,
       `Against ${range}, the estimated showdown share is ${String(decision.winChancePct)}%.`,
       'For this exercise, keep the same one-opponent range and win-share estimate at every bet size. Assume a call reaches showdown.',
     ].join(' '),
-    prompt: `At a ${oneDecimal(exercise.testBetChips)}-chip river bet, which earns more against the fixed range?`,
-    options: riverPriceOptions(facts, decision),
-    answer: exercise.correctAction,
-    explanation: `The pot before the bet is ${oneDecimal(potBeforeBet)} chips and the estimated share is ${String(decision.winChancePct)}%. At ${oneDecimal(exercise.testBetChips)} chips, calling is worth ${sign}${value} chips versus folding (${String(decision.winChancePct)}% × (${oneDecimal(potBeforeBet)} + 2 × ${oneDecimal(exercise.testBetChips)}) − ${oneDecimal(exercise.testBetChips)}). The break-even call price is about ${oneDecimal(exercise.breakEvenCallChips)} chips, so ${exercise.correctAction === 'call' ? 'call' : 'fold'} has the higher estimated value under this fixed-range assumption.`,
+    prompt: `At a ${oneDecimal(solution.betChips)}-chip river bet, which earns more against the fixed range?`,
+    options: riverPriceOptions(facts, decision, solution.betChips),
+    answer: solution.correctAction,
+    explanation: `The pot before the bet is ${oneDecimal(exercise.potBeforeBetChips)} chips and the estimated share is ${String(decision.winChancePct)}%. At ${oneDecimal(solution.betChips)} chips, calling is worth ${sign}${value} chips versus folding (${String(decision.winChancePct)}% × (${oneDecimal(exercise.potBeforeBetChips)} + 2 × ${oneDecimal(solution.betChips)}) − ${oneDecimal(solution.betChips)}). The break-even call price is about ${oneDecimal(exercise.breakEvenCallChips)} chips, so ${solution.correctAction === 'call' ? 'call' : 'fold'} has the higher estimated value under this fixed-range assumption.`,
+    riverPriceResult: {
+      requestedBetChips: proposed,
+      acceptedBetChips: solution.betChips,
+      priceSource,
+      callValueChips: solution.callValueChips,
+      correctAction: solution.correctAction,
+    },
   };
 }
 

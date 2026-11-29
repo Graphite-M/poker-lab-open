@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { AIError, AIErrorCode } from 'firebase/ai';
 import { HandAnswerCache, isSavedHandAnswer, type AnswerStorage, type SavedHandAnswer } from './answerCache';
-import { isRoutineHand, type CoachEnvironment, type ModelCall, type ModelPort, type ModelReply } from './coach';
+import { isRoutineHand, sourceLabel, type CoachEnvironment, type ModelCall, type ModelPort, type ModelReply } from './coach';
 import { buildHandFacts } from './facts';
-import { defaultFollowUpQuestion, learningQuestionChoices } from './learning';
+import { defaultFollowUpQuestion, learningQuestionChoices, questionSelectionContext, riverPriceGenerationBounds } from './learning';
 import { answerHand, sendSummaryPreview, type HandDraft } from './handAnswer';
 import { learningChoiceLines } from './learning';
+import { riverPriceTask } from './prompts';
+import { fixedSyntheticNanoBatch } from './nanoBatch';
 import { DEFAULT_COACH_POLICY } from './policy';
 import { sampleAcesHand, sampleFoldHand, sampleTableHand } from './sampleHand';
 import { offlineCoachText } from './wording';
@@ -72,11 +74,61 @@ const inReplay = (savedRead: Parameters<typeof buildHandFacts>[1]['savedRead']) 
   buildHandFacts(record, { kind: 'table', iterations: 200, savedRead });
 
 describe('saved answers per hand', () => {
+  it('previews exactly the dynamic river-price generation context before consent', () => {
+    const hand = fixedSyntheticNanoBatch().find((candidate) => candidate.label === 'King-eight')?.record;
+    if (hand === undefined) throw new Error('The fixed King-eight demo hand is missing');
+    const facts = buildHandFacts(hand, { kind: 'imported', iterations: 2000 });
+    const bounds = riverPriceGenerationBounds(facts);
+    if (bounds === null) throw new Error('The King-eight river-price exercise is missing');
+
+    const preview = sendSummaryPreview(facts);
+
+    expect(preview).toEqual([...questionSelectionContext(facts), ...riverPriceTask(bounds)]);
+    expect(preview.join('\n')).not.toContain('First check ID:');
+    expect(preview.join('\n')).not.toContain('Safe call range');
+    expect(preview.join('\n')).not.toContain('Call value');
+    expect(preview.join('\n')).not.toContain(String(facts.decisions.find((entry) => entry.step === 7)?.riverPriceExercise?.breakEvenCallChips));
+  });
+
+  it('does not present a rejected generated price as a locally authored river lesson', async () => {
+    const hand = fixedSyntheticNanoBatch().find((candidate) => candidate.label === 'King-eight')?.record;
+    if (hand === undefined) throw new Error('The fixed King-eight demo hand is missing');
+    const build = (savedRead: Parameters<typeof buildHandFacts>[1]['savedRead']) =>
+      buildHandFacts(hand, { kind: 'imported', iterations: 2000, savedRead });
+    const facts = build(undefined);
+    const bounds = riverPriceGenerationBounds(facts);
+    if (bounds === null) throw new Error('The King-eight river-price exercise is missing');
+    const calls: ModelCall[] = [];
+    const port: ModelPort = (call) => {
+      calls.push(call);
+      return Promise.resolve({
+        source: 'on_device',
+        text: JSON.stringify({ questionId: bounds.questionId, betChips: bounds.minBetChips - 1 }),
+      });
+    };
+    const result = await answerHand(
+      { key: hand.id, build, consented: false, asked: true },
+      {
+        answers: new HandAnswerCache(null),
+        environment: () => Promise.resolve({ port, policy: DEFAULT_COACH_POLICY, online: () => true }),
+      },
+    );
+
+    expect(calls).toHaveLength(1);
+    expect(result.answer.source).toBe('offline');
+    expect(sourceLabel(result.answer)).toBe('Rule-book coach · no AI');
+    expect(result.answer.content.questionId).toBeNull();
+    expect(result.answer.fallbackReason).toContain('the proposed bet could not be verified');
+    expect(result.followUp?.id).toBe(defaultFollowUpQuestion(facts)?.id);
+    expect(result.followUp?.riverPriceResult?.priceSource).not.toBe('requested');
+    expect(result.offer?.kind).toBe('sendSummary');
+  });
+
   it('explains at the table once, then reopens in Hand Replay with no model call and the same answer', async () => {
     const storage = memoryStorage();
     const first = countingEnv(reply);
     const table = await answerHand(
-      { key: record.id, build: atTable, consented: false, asked: false },
+      { key: record.id, build: atTable, consented: true, asked: false },
       { answers: new HandAnswerCache(storage), environment: first.environment, now: () => 1_000 },
     );
     expect(first.calls).toHaveLength(1);
@@ -98,7 +150,7 @@ describe('saved answers per hand', () => {
   it('shows the saved question selection with a body computed from the facts again, never a stored body', async () => {
     const storage = memoryStorage();
     const env = countingEnv(reply);
-    await answerHand({ key: record.id, build: atTable, consented: false, asked: false }, { answers: new HandAnswerCache(storage), environment: env.environment });
+    await answerHand({ key: record.id, build: atTable, consented: true, asked: false }, { answers: new HandAnswerCache(storage), environment: env.environment });
     const row = storage.rows.get(record.id) as SavedHandAnswer;
     storage.rows.set(record.id, { ...row, answer: { ...row.answer, content: { ...row.answer.content, explanation: 'An old explanation.' } } });
     const reopened = await answerHand({ key: record.id, build: atTable, consented: false, asked: false }, { answers: new HandAnswerCache(storage), environment: env.environment });
@@ -111,10 +163,10 @@ describe('saved answers per hand', () => {
     const storage = memoryStorage();
     const cache = new HandAnswerCache(storage);
     const env = countingEnv(reply);
-    await answerHand({ key: record.id, build: atTable, consented: false, asked: false }, { answers: cache, environment: env.environment });
+    await answerHand({ key: record.id, build: atTable, consented: true, asked: false }, { answers: cache, environment: env.environment });
     const row = storage.rows.get(record.id) as SavedHandAnswer;
     storage.rows.set(record.id, { ...row, factsHash: 'deadbeef' });
-    await answerHand({ key: record.id, build: atTable, consented: false, asked: false }, { answers: new HandAnswerCache(storage), environment: env.environment });
+    await answerHand({ key: record.id, build: atTable, consented: true, asked: false }, { answers: new HandAnswerCache(storage), environment: env.environment });
     expect(env.calls).toHaveLength(2);
   });
 
@@ -122,7 +174,7 @@ describe('saved answers per hand', () => {
     const storage = memoryStorage();
     const env = countingEnv(new Error('UnknownError'));
     const result = await answerHand(
-      { key: record.id, build: atTable, consented: false, asked: false },
+      { key: record.id, build: atTable, consented: true, asked: false },
       { answers: new HandAnswerCache(storage), environment: env.environment },
     );
     expect(result.answer.source).toBe('offline');
@@ -186,23 +238,35 @@ describe('asking a model only when it adds something', () => {
     expect(result.offer).toEqual({ kind: 'explain' });
   });
 
-  it('asks a model for the same hand when the player taps "Explain this hand"', async () => {
+  it('keeps an Explain tap local until the player separately chooses to send hand details', async () => {
     const env = countingEnv(new Error('UnknownError'));
-    await answerHand(
+    const result = await answerHand(
       { key: foldHand.id, build: buildFold, consented: false, asked: true },
       { answers: new HandAnswerCache(null), environment: env.environment },
     );
-    expect(env.calls.length).toBeGreaterThan(0);
+    expect(env.calls).toHaveLength(0);
+    expect(result.answer.offlineCause).toBe('deviceMissing');
+    expect(result.offer?.kind).toBe('sendSummary');
   });
 
-  it('explains a hand with a mistake without being asked', async () => {
+  it('keeps a hand with a mistake local until explicit cloud consent', async () => {
     expect(isRoutineHand(tableFacts)).toBe(false);
     const env = countingEnv(reply);
     await answerHand(
       { key: record.id, build: atTable, consented: false, asked: false },
       { answers: new HandAnswerCache(null), environment: env.environment },
     );
-    expect(env.calls).toHaveLength(1);
+    expect(env.calls).toHaveLength(0);
+  });
+
+  it('sends the focused table hand only after the player explicitly consents', async () => {
+    const env = countingEnv(reply);
+    const sent = await answerHand(
+      { key: record.id, build: atTable, consented: true, asked: false },
+      { answers: new HandAnswerCache(null), environment: env.environment },
+    );
+    expect(env.calls.map((call) => call.mode)).toEqual(['only_in_cloud']);
+    expect(sent.answer.source).toBe('in_cloud');
   });
 
   it('never calls routine a hand with a decision after the flop or a big result', () => {
@@ -337,7 +401,7 @@ describe('while a model is asked', () => {
     let callsWhenDrafted = -1;
     const env = countingEnv(reply);
     const result = await answerHand(
-      { key: record.id, build: atTable, consented: false, asked: false },
+      { key: record.id, build: atTable, consented: true, asked: false },
       {
         answers: new HandAnswerCache(null),
         environment: env.environment,
@@ -357,7 +421,7 @@ describe('while a model is asked', () => {
   it('gives no draft when a saved answer is shown at once', async () => {
     const storage = memoryStorage();
     const env = countingEnv(reply);
-    await answerHand({ key: record.id, build: atTable, consented: false, asked: false }, { answers: new HandAnswerCache(storage), environment: env.environment });
+    await answerHand({ key: record.id, build: atTable, consented: true, asked: false }, { answers: new HandAnswerCache(storage), environment: env.environment });
     const drafts: HandDraft[] = [];
     await answerHand(
       { key: record.id, build: inReplay, consented: false, asked: false },

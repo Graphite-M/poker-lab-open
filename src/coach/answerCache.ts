@@ -1,10 +1,18 @@
 import type { CoachAnswer } from './coach';
 import { seedFrom, type AgentReadFact, type HandFacts } from './facts';
-import { DEVICE_HAND_SYSTEM_INSTRUCTION, HAND_PROMPT_VERSION, HAND_SYSTEM_INSTRUCTION, deviceHandPrompt, handPrompt } from './prompts';
+import {
+  DEVICE_HAND_RIVER_PRICE_SYSTEM_INSTRUCTION,
+  DEVICE_HAND_SYSTEM_INSTRUCTION,
+  HAND_PROMPT_VERSION,
+  HAND_RIVER_PRICE_SYSTEM_INSTRUCTION,
+  HAND_SYSTEM_INSTRUCTION,
+  deviceHandPrompt,
+  handPrompt,
+} from './prompts';
 import { checkHandReply } from './replyChecks';
 import type { VerificationResult } from './verifier';
 import type { CoachText } from './wording';
-import { deviceLearningChoiceLines, firstActionQuestion, learningChoiceLines, questionSelectionContext } from './learning';
+import { deviceLearningChoiceLines, firstActionQuestion, learningChoiceLines, questionSelectionContext, riverPriceGenerationBounds } from './learning';
 
 /**
  * Model answers saved per hand, so reopening a hand (coming back to Play Table, or opening it in
@@ -37,12 +45,13 @@ export function handFactsHash(facts: HandFacts): string {
   const selectionLines = questionSelectionContext(facts);
   const choices = learningChoiceLines(facts);
   const deviceChoices = deviceLearningChoiceLines(facts);
+  const riverPrice = riverPriceGenerationBounds(facts);
   const told = [
     String(HAND_PROMPT_VERSION),
-    HAND_SYSTEM_INSTRUCTION,
-    handPrompt(selectionLines, firstQuestionId, choices),
-    DEVICE_HAND_SYSTEM_INSTRUCTION,
-    deviceHandPrompt(selectionLines, firstQuestionId, deviceChoices),
+    riverPrice === null ? HAND_SYSTEM_INSTRUCTION : HAND_RIVER_PRICE_SYSTEM_INSTRUCTION,
+    handPrompt(selectionLines, firstQuestionId, choices, riverPrice),
+    riverPrice === null ? DEVICE_HAND_SYSTEM_INSTRUCTION : DEVICE_HAND_RIVER_PRICE_SYSTEM_INSTRUCTION,
+    deviceHandPrompt(selectionLines, firstQuestionId, deviceChoices, riverPrice),
   ].join('\n');
   return seedFrom(told).toString(16).padStart(8, '0');
 }
@@ -81,6 +90,7 @@ function isSavedAnswer(value: unknown): value is CoachAnswer<CoachText> {
     typeof content.explanation === 'string' &&
     typeof content.tip === 'string' &&
     typeof content.questionId === 'string' &&
+    (content.betChips === undefined || Number.isSafeInteger(content.betChips)) &&
     typeof value.latencyMs === 'number'
   );
 }

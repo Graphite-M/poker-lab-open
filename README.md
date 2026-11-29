@@ -13,7 +13,7 @@ Learn when a river call loses chips. Play six-handed hold’em against five loca
 
 1. On a first visit, choose **Call 40**. Under this exercise’s stated range, calling loses **16 chips on average** compared with folding.
 2. Choose **Stats → Load demo hands**, then the fictional **Jack-four** hand. Make your river decision and choose **Review hand**. There are 915 chips in the pot and the call costs 400, so you need about 30% to break even. The estimated win share against this exercise’s range is about 1%.
-3. Read the source above the follow-up question. Gemini can pick a question about the hand. Poker Lab supplies and checks the poker facts. With an imported hand, **What is sent** shows the summary before you decide whether to send it to the cloud.
+3. Read the source above the follow-up question. On this hand Gemini can pick a question about the decision. For a second example, open **King-eight**. Here Gemini can propose a different river bet in chips. Poker Lab checks the size and works out whether to call or fold against the same range. The source label shows whose question or bet you received. If you use the cloud, **What is sent** shows the hand details before you send them.
 
 ## The three open agents
 
@@ -49,7 +49,7 @@ Open **http://127.0.0.1:4710/**. You can also run `pnpm dev` for development, `p
 
 ## Privacy and licensing
 
-Study completed hands or play a simulation. Imports stay in your browser unless you choose to send a decision summary to a configured cloud coach. Cards and amounts can identify a hand even when names are omitted.
+Study completed hands or play a simulation. Completed hands stay in your browser unless you choose to send one decision summary to the cloud coach. Cards and amounts can identify a hand even when names are omitted.
 
 [How the edition was built](docs/PROVENANCE.md) · [Compare every built file with the live demo](scripts/verify-demo.mjs)
 

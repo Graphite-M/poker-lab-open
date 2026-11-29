@@ -14,7 +14,7 @@ import { SolverTransferPractice } from './SolverTransferPractice';
 const isOnline = (): boolean => (typeof navigator === 'undefined' ? true : navigator.onLine);
 
 export const HAND_SUMMARY_PRIVACY_COPY =
-  'The cloud receives your cards, the focus round and board, your seat before the flop or your hand after it, the pot and call amount, and the available questions. Player names, hand IDs, action history, and timestamps are omitted; these details may still identify a hand.';
+  'The cloud receives your cards, the focus round and board, your seat before the flop or your hand after it, the pot and the call amount. The task includes either the question choices or the allowed range for a new river bet. Player names, hand IDs, action history and timestamps stay on this device. The cards and amounts may still identify a hand.';
 
 const FOLLOW_UP_LABEL: Readonly<Record<LearningQuestionView['kind'], string>> = {
   action: 'action',
@@ -191,12 +191,13 @@ export function HandCoach({
   const { state, accept } = useHandCoach(request);
   const checks = useSyncExternalStore(subscribeCoachChecks, getCoachChecksSnapshot, getCoachChecksSnapshot);
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
-  const [followUpAnswer, setFollowUpAnswer] = useState<string | null>(null);
+  const [lastFollowUp, setLastFollowUp] = useState<{ hand: string; question: string; prompt: string; choice: string } | null>(null);
   const [unsavedKeys, setUnsavedKeys] = useState<string[]>([]);
   const [unsavedEntries, setUnsavedEntries] = useState<CoachCheckEntry[]>([]);
   if (state.status === 'idle') return null;
   const answer = state.status === 'answered' ? state.answer : null;
   const offer = state.status === 'answered' ? state.offer : null;
+  const generatedBetChips = answer?.content.betChips ?? undefined;
   const draft = state.status === 'thinking' ? state.draft : null;
   const focus = state.status === 'answered' ? state.focus : (draft?.focus ?? null);
   const kind = state.status === 'answered' ? state.kind : (draft?.kind ?? 'table');
@@ -206,6 +207,10 @@ export function HandCoach({
   const firstEntry = checks.find((entry) => entry.handId === key) ?? unsavedEntries.find((entry) => entry.handId === key) ?? null;
   const firstCheck = state.status === 'answered' ? state.firstCheck : draft?.firstCheck ?? null;
   const followUp = state.status === 'answered' ? state.followUp : null;
+  const followUpAnswer =
+    lastFollowUp?.hand === key && lastFollowUp.question === followUp?.id && lastFollowUp.prompt === followUp.prompt
+      ? lastFollowUp.choice
+      : null;
   const isRevealed = revealedKey === key;
   const savedKind = request?.kind ?? (state.status === 'answered' ? state.kind : state.status === 'thinking' ? state.draft?.kind : undefined) ?? kind;
   const savedGroup = coachCheckGroup(key, savedKind);
@@ -264,9 +269,9 @@ export function HandCoach({
             <p className="mt-2 text-[14px] font-semibold text-chalk">{firstCheck.prompt}</p>
             <QuestionChoices question={firstCheck} onChoose={record} />
           </div>
-        ) : (
+        ) : state.status === 'answered' ? (
           <p className="mt-3 text-[14px] text-chalk-soft">No decision is available for a check.</p>
-        )}
+        ) : null}
         <Button className="mt-3" onClick={() => record(null)}>Review hand</Button>
       </CoachShell>
     );
@@ -274,7 +279,7 @@ export function HandCoach({
 
   if (awaitingAi) {
     return (
-      <CoachShell title="Hand Coach" answer={null} thinking={state.status === 'thinking'} thinkingNote="Gemini is choosing a follow-up from this hand" sent="focus">
+      <CoachShell title="Hand Coach" answer={null} thinking={state.status === 'thinking'} thinkingNote="Gemini is preparing your follow-up" sent="focus">
         <p className="mt-3 text-[13.5px] text-chalk-soft">Your first answer is saved. You can review the hand now.</p>
         <Button className="mt-3" onClick={reveal}>Review hand</Button>
       </CoachShell>
@@ -283,18 +288,18 @@ export function HandCoach({
 
   if (followUpStage && followUp !== null) {
     return (
-      <CoachShell title="Hand Coach" answer={answer} thinking={false} sent="focus">
+      <CoachShell title="Hand Coach" answer={answer} thinking={false} sent="focus" generatedBetChips={generatedBetChips}>
         {firstCheck !== null && firstEntry !== null && (
           <p className="mt-3 text-[13.5px] text-chalk-soft" data-first-check-saved="">
             First answer saved for this hand.
           </p>
         )}
         <div data-follow-up-check="" className="mt-3 rounded-[10px] border border-hair bg-panel-2 px-4 py-3">
-          <p className="label text-chalk-mute">{answer?.source === 'offline' ? 'Rule-book follow-up' : 'Gemini-selected follow-up'}</p>
+          <p className="label text-chalk-mute">{answer?.source === 'offline' ? 'Rule-book follow-up' : 'Gemini follow-up'}</p>
           <p className="mt-2 text-[13.5px] text-chalk-soft">{followUp.context}</p>
           <p className="mt-2 text-[14px] font-semibold text-chalk">{followUp.prompt}</p>
           <QuestionChoices question={followUp} onChoose={(choice) => {
-            setFollowUpAnswer(choice);
+            setLastFollowUp({ hand: key, question: followUp.id, prompt: followUp.prompt, choice });
             reveal();
           }} />
         </div>
@@ -317,7 +322,8 @@ export function HandCoach({
       title="Hand Coach"
       answer={answer}
       thinking={state.status === 'thinking'}
-      thinkingNote={draft === null ? undefined : 'Rule-book coach for now · the AI is still choosing a follow-up'}
+      thinkingNote={draft === null ? undefined : 'Gemini is preparing your follow-up'}
+      generatedBetChips={generatedBetChips}
       sent="focus"
       footer={
         <>

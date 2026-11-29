@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { analyze } from '../analysis/analyze';
 import { explainHand, reviewSession, sourceLabel, type CoachEnvironment, type ModelCall, type ModelPort, type ModelReply } from './coach';
 import { buildHandFacts } from './facts';
-import { defaultFollowUpQuestion, firstActionQuestion, learningQuestionChoices } from './learning';
+import { defaultFollowUpQuestion, firstActionQuestion, followUpQuestion, learningQuestionChoices, riverPriceGenerationBounds } from './learning';
 import { fixedSyntheticNanoBatch } from './nanoBatch';
 import { DEFAULT_COACH_POLICY } from './policy';
 import { SAMPLE_OPPONENT_NAMES, sampleTableHand } from './sampleHand';
@@ -41,12 +41,12 @@ describe('explainHand', () => {
     expect(answer.fallbackReason).toBeNull();
     expect(answer.content.questionId).toBe(followUpId);
     expect(answer.content.headline).toBe(offlineCoachText(facts).headline);
-    expect(calls[0]?.mode).toBe('prefer_on_device');
+    expect(calls[0]?.mode).toBe('only_on_device');
   });
 
   it('names the cloud model when the SDK reports a cloud answer', async () => {
     const { port } = fakePort(goodReply('in_cloud'));
-    const answer = await explainHand(facts, env(port));
+    const answer = await explainHand(facts, env(port), { consented: true });
     expect(sourceLabel(answer)).toBe('Focus details sent to gemini-3.5-flash-lite');
   });
 
@@ -89,7 +89,7 @@ describe('explainHand', () => {
         { status: 403, statusText: '', errorDetails: [] },
       ),
     );
-    const answer = await explainHand(facts, { ...env(port), deviceModel: () => 'unavailable' });
+    const answer = await explainHand(facts, { ...env(port), deviceModel: () => 'unavailable' }, { consented: true });
     expect(answer.source).toBe('offline');
     expect(calls).toHaveLength(1);
     expect(answer.fallbackReason).toBe('The cloud service denied this request. No automatic retry was sent. The rule-book coach explained this hand.');
@@ -104,7 +104,7 @@ describe('explainHand', () => {
       { status: 403, statusText: '', errorDetails: [] },
     );
     const { port, calls } = fakePort(appCheck);
-    const answer = await explainHand(facts, { ...env(port), deviceModel: () => 'unavailable' });
+    const answer = await explainHand(facts, { ...env(port), deviceModel: () => 'unavailable' }, { consented: true });
 
     expect(answer.fallbackReason).toBe('Firebase App Check rejected this cloud request. No automatic retry was sent. The rule-book coach explained this hand.');
     expect(answer.cloudRetryAvailable).toBe(true);
@@ -118,7 +118,7 @@ describe('explainHand', () => {
       { status: 401, statusText: '', errorDetails: [] },
     );
     const { port, calls } = fakePort(unauthorized);
-    const answer = await explainHand(facts, { ...env(port), deviceModel: () => 'unavailable' });
+    const answer = await explainHand(facts, { ...env(port), deviceModel: () => 'unavailable' }, { consented: true });
 
     expect(answer.fallbackReason).toBe('The cloud service did not authorize this request. No automatic retry was sent. The rule-book coach explained this hand.');
     expect(answer.fallbackReason).not.toContain('App Check');
@@ -128,7 +128,7 @@ describe('explainHand', () => {
 
   it('answers offline when the model does not answer in time, even if it ignores the abort', async () => {
     const slow: ModelPort = () => new Promise<ModelReply>(() => undefined);
-    const answer = await explainHand(facts, { ...env(slow), deviceModel: () => 'unavailable', timeouts: { hand: 1_100, review: 1_100 } });
+    const answer = await explainHand(facts, { ...env(slow), deviceModel: () => 'unavailable', timeouts: { hand: 1_100, review: 1_100 } }, { consented: true });
     expect(answer.source).toBe('offline');
     expect(answer.fallbackReason).toBe('gemini-3.5-flash-lite did not answer within 1.1 s. The rule-book coach explained this hand.');
   });
@@ -318,7 +318,8 @@ describe('the model selects a bounded learning question', () => {
     if (hand === undefined) throw new Error(`The fixed ${label} demo hand is missing`);
     const demoFacts = buildHandFacts(hand, { kind: 'imported', iterations: 2000 });
     const first = firstActionQuestion(demoFacts);
-    const allowedIds = learningQuestionChoices(demoFacts).map((choice) => choice.id);
+    const bounds = riverPriceGenerationBounds(demoFacts);
+    const allowedIds = bounds === null ? learningQuestionChoices(demoFacts).map((choice) => choice.id) : [bounds.questionId];
     expect(first?.id).toBe(firstId);
     expect(allowedIds).not.toContain(firstId);
 
@@ -329,6 +330,97 @@ describe('the model selects a bounded learning question', () => {
     expect(answer.source).toBe('offline');
     expect(answer.offlineCause).toBe('rejected');
     expect(answer.verification?.passed).toBe(false);
+  });
+
+  it.each(['King-eight', 'Queen-four', 'Jack-three'])('uses a legal generated river price for the %s synthetic hand', async (label) => {
+    const hand = fixedSyntheticNanoBatch().find((candidate) => candidate.label === label)?.record;
+    if (hand === undefined) throw new Error(`The fixed ${label} demo hand is missing`);
+    const demoFacts = buildHandFacts(hand, { kind: 'imported', iterations: 2000 });
+    const bounds = riverPriceGenerationBounds(demoFacts);
+    expect(bounds).not.toBeNull();
+    const decision = demoFacts.decisions.find((item) => bounds !== null && bounds.questionId === `decision-${String(item.step)}-riverPrice`);
+    const exercise = decision?.riverPriceExercise;
+    if (bounds === null || exercise == null) throw new Error(`The ${label} river-price exercise is missing`);
+    const generatedBet = [...exercise.callRanges, ...exercise.foldRanges]
+      .flatMap((range) => Array.from({ length: Math.floor((range.maxChips - range.minChips) / range.stepChips) + 1 }, (_, index) => range.minChips + index * range.stepChips))
+      .find((chips) => chips !== exercise.recordedBetChips && chips !== exercise.defaultBetChips);
+    if (generatedBet === undefined) throw new Error(`The ${label} scenario has no distinct safe price`);
+    const { port, calls } = fakePort({
+      source: 'on_device',
+      text: JSON.stringify({ questionId: bounds.questionId, betChips: generatedBet }),
+    });
+
+    const answer = await explainHand(demoFacts, env(port));
+
+    expect(answer.source).toBe('on_device');
+    expect(answer.verification).toEqual({ passed: true, problems: [] });
+    expect(answer.content.betChips).toBe(generatedBet);
+    expect(calls[0]?.mode).toBe('only_on_device');
+    expect(calls[0]?.format.exactFields).toBe(true);
+    expect(calls[0]?.format.cloudSchema.additionalProperties).toBeUndefined();
+    expect(calls[0]?.format.deviceConstraint.additionalProperties).toBe(false);
+    expect(calls[0]?.format.deviceConstraint.properties?.betChips?.type).toBe('number');
+    expect(calls[0]?.format.deviceConstraint.properties?.questionId?.enum).toEqual([bounds.questionId]);
+    const safeAlternatives = bounds.betRanges.map((range) => range.minChips === range.maxChips ? String(range.minChips) : `${String(range.minChips)}–${String(range.maxChips)}`).join(', ');
+    expect(calls[0]?.prompt).toContain(`from these legal alternatives (chips): ${safeAlternatives}`);
+    expect(safeAlternatives).not.toContain(String(exercise.recordedBetChips));
+    expect(safeAlternatives).not.toContain(String(exercise.breakEvenCallChips));
+    expect(calls[0]?.prompt).not.toContain(String(exercise.breakEvenCallChips));
+    expect(followUpQuestion(demoFacts, answer.content.questionId, answer.content.betChips)?.riverPriceResult).toMatchObject({
+      requestedBetChips: generatedBet,
+      acceptedBetChips: generatedBet,
+      priceSource: 'requested',
+    });
+  });
+
+  it('rejects extra generated advice fields and shows only the rule-book coach', async () => {
+    const hand = fixedSyntheticNanoBatch().find((candidate) => candidate.label === 'King-eight')?.record;
+    if (hand === undefined) throw new Error('The fixed King-eight demo hand is missing');
+    const demoFacts = buildHandFacts(hand, { kind: 'imported', iterations: 2000 });
+    const bounds = riverPriceGenerationBounds(demoFacts);
+    if (bounds === null) throw new Error('The King-eight river-price exercise is missing');
+    const decision = demoFacts.decisions.find((item) => bounds.questionId === `decision-${String(item.step)}-riverPrice`);
+    const exercise = decision?.riverPriceExercise;
+    if (exercise == null) throw new Error('The King-eight river-price facts are missing');
+    const generatedBet = [...exercise.callRanges, ...exercise.foldRanges]
+      .flatMap((range) => Array.from({ length: Math.floor((range.maxChips - range.minChips) / range.stepChips) + 1 }, (_, index) => range.minChips + index * range.stepChips))
+      .find((chips) => chips !== exercise.recordedBetChips && chips !== exercise.defaultBetChips);
+    if (generatedBet === undefined) throw new Error('The King-eight scenario has no distinct safe price');
+    const { port, calls } = fakePort({
+      source: 'on_device',
+      text: JSON.stringify({ questionId: bounds.questionId, betChips: generatedBet, answer: 'fold' }),
+    });
+
+    const answer = await explainHand(demoFacts, env(port));
+
+    expect(calls).toHaveLength(1);
+    expect(answer.source).toBe('offline');
+    expect(sourceLabel(answer)).toBe('Rule-book coach · no AI');
+    expect(answer.offlineCause).toBe('rejected');
+    expect(answer.content.questionId).toBeNull();
+    expect(answer.verification).toMatchObject({ passed: false, problems: [{ kind: 'shape', found: 'unexpected field answer' }] });
+    expect(answer.fallbackReason).toContain('answer was rejected: the AI reply was unusable (unexpected field answer)');
+    expect(answer.fallbackReason).not.toContain('river-price exercise');
+  });
+
+  it('rejects an unsafe generated price and reports no verified generated lesson', async () => {
+    const hand = fixedSyntheticNanoBatch().find((candidate) => candidate.label === 'King-eight')?.record;
+    if (hand === undefined) throw new Error('The fixed King-eight demo hand is missing');
+    const demoFacts = buildHandFacts(hand, { kind: 'imported', iterations: 2000 });
+    const bounds = riverPriceGenerationBounds(demoFacts);
+    if (bounds === null) throw new Error('The King-eight river-price exercise is missing');
+    const { port } = fakePort({
+      source: 'on_device',
+      text: JSON.stringify({ questionId: bounds.questionId, betChips: bounds.minBetChips - 1 }),
+    });
+
+    const answer = await explainHand(demoFacts, env(port));
+
+    expect(answer.source).toBe('offline');
+    expect(answer.offlineCause).toBe('rejected');
+    expect(answer.verification).toMatchObject({ passed: false, problems: [{ kind: 'betPrice' }] });
+    expect(answer.fallbackReason).toContain('the proposed bet could not be verified');
+    expect(answer.content.questionId).toBeNull();
   });
 
   it('answers locally without a model call when a hand has no follow-up menu', async () => {

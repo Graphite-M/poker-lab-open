@@ -50,6 +50,36 @@ describe('fixed synthetic Nano batch', () => {
     });
     expect(toBatchQuestion(null)).toBeNull();
   });
+
+  it('retains accepted river-price metadata in the private batch export', () => {
+    expect(toBatchQuestion({
+      id: 'decision-4-riverPrice',
+      kind: 'riverPrice',
+      step: 4,
+      context: 'A synthetic heads-up river spot.',
+      prompt: 'At a 32-chip river bet, which earns more against the fixed range?',
+      options: [{ value: 'call', label: 'Call' }, { value: 'fold', label: 'Fold' }],
+      answer: 'call',
+      explanation: 'Calling is worth 14.4 chips versus folding.',
+      riverPriceResult: {
+        requestedBetChips: 32,
+        acceptedBetChips: 32,
+        priceSource: 'requested',
+        callValueChips: 14.4,
+        correctAction: 'call',
+      },
+    })).toMatchObject({
+      id: 'decision-4-riverPrice',
+      prompt: 'At a 32-chip river bet, which earns more against the fixed range?',
+      riverPriceResult: {
+        requestedBetChips: 32,
+        acceptedBetChips: 32,
+        priceSource: 'requested',
+        callValueChips: 14.4,
+        correctAction: 'call',
+      },
+    });
+  });
 });
 
 describe('Nano batch run control', () => {

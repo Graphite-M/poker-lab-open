@@ -1,7 +1,7 @@
 {
   "name": "poker-lab-open",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Six-player hold’em with adaptive local agents, completed-hand review and practice with play chips.",
   "license": "Apache-2.0",
   "author": "Jakub Paciorkowski",

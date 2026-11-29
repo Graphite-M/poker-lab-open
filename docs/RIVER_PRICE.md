@@ -1,11 +1,15 @@
 # River price exercise
 
-After a finished hand, the Gemini follow-up menu can offer a river counterfactual when the saved action is a heads-up decision facing the opponent's first river bet. It asks whether calling or folding would earn more against the range Poker Lab already estimated for that bet.
+After a finished hand, the Gemini follow-up menu can offer a river counterfactual when the saved action is a heads-up decision facing the opponent's first river bet. For a broad legal range, Gemini proposes an integer bet size. The app validates it and builds the actual Call/Fold question locally. Gemini never supplies the answer or expected value.
 
-The question changes only the bet size. It states that the same one-opponent range and the same displayed showdown share apply at the alternate size, and that a call reaches showdown. The answer is computed locally from those facts:
+The question changes only the bet size. It states that the same one-opponent range and displayed chance to win apply at the alternate size, and that a call reaches showdown. The app calculates expected net chips against folding from those facts:
 
 `call value versus folding = share × (pot before the bet + 2 × bet) − bet`
 
-The app offers the exercise only when it has a river betting range, the hero has not put chips in on the river, neither player is all-in, the theoretical break-even price falls between the minimum bet and both players' effective stacks, and the tested alternate size is a legal whole-chip bet far enough from break-even to survive the displayed percentage rounding. The threshold is mathematical and can fall between chip increments; the alternate price is a legal table size. Multiway pots and raises are skipped. Options are the locally calculated `Call` and `Fold`, in a stable order per hand; Gemini only selects among the existing follow-up questions.
+Local facts include the pot before the original bet, displayed chance to win, minimum bet, effective stack, original price, and legal chip increment. The model receives only a broad legal integer interval and the instruction to choose a different price. It does not receive the break-even threshold or the validator's safe price bands. The app rejects non-integers, the original bet, sizes outside both players' effective stacks, and amounts whose correct action could change within the half-point uncertainty from displayed percentage rounding. It also requires at least one chip of value separation from zero.
 
-This is a conditional arithmetic lesson, not a claim that an opponent's real range stays fixed when bet size changes. It does not model folds, raises, or future betting. Three of the five existing synthetic Nano examples qualify: King-eight, Queen-four, and Jack-three. The separate Q-Q river example in `facts.test.ts` checks the same calculation without changing the five-hand Nano sample.
+When the legal range has at least eight safe alternatives and each integer chip amount maps to a legal table price, Gemini can propose the price. Smaller, non-integer-step, missing, or rejected proposals use a stable locally chosen price. Older saved replies without `betChips` still build this local fallback question. A stored valid proposal rebuilds the same question and answer after reload.
+
+Three of the five existing synthetic Nano examples qualify for a generated price: King-eight, Queen-four, and Jack-three. The fixed five-hand sample is unchanged. A separate Q-Q river example in `facts.test.ts` checks counterfactual price validation without changing the Nano sample.
+
+This is a conditional arithmetic lesson, not a claim that a real opponent's range stays fixed when bet size changes. It does not model folds, raises, or future betting. Ties are already included as half a pot share in the local showdown estimate.

@@ -60,6 +60,7 @@ interface CoachShellProps {
   thinking: boolean;
   /** What a cloud answer was given: one hand's focus context or the session totals. */
   sent: SentContent;
+  generatedBetChips?: number;
   /** Said next to the spinner while the model is asked; "Thinking…" by default. */
   thinkingNote?: string;
   children?: ReactNode;
@@ -68,12 +69,12 @@ interface CoachShellProps {
 }
 
 const CHECKED_AGAINST: Record<SentContent, string> = {
-  focus: 'The model selected a follow-up from this hand; the app wrote and scored it from the recorded facts',
+  focus: 'Gemini selected the follow-up. Poker Lab calculated the answer.',
   totals: 'Numbers and Practice scores checked against your totals',
 };
 
 /** The frame every coach answer sits in: title, source after the call, verifier note, fallback reason. */
-export function CoachShell({ title, answer, thinking, sent, thinkingNote = 'Thinking…', children, footer }: CoachShellProps): ReactElement {
+export function CoachShell({ title, answer, thinking, sent, generatedBetChips, thinkingNote = 'Thinking…', children, footer }: CoachShellProps): ReactElement {
   return (
     <section
       aria-label={title}
@@ -98,7 +99,11 @@ export function CoachShell({ title, answer, thinking, sent, thinkingNote = 'Thin
       {answer !== null && answer.source !== 'offline' && answer.verification?.passed === true && (
         <p className="mt-3 flex items-center gap-1.5 text-[12.5px] text-chalk-mute">
           <ShieldCheck size={13} aria-hidden="true" />
-          {CHECKED_AGAINST[sent]}
+          {sent === 'focus' && generatedBetChips !== undefined
+            ? (answer.savedAt === null
+              ? `Gemini set the bet to ${String(generatedBetChips)} chips. Poker Lab calculated the answer.`
+              : `Saved Gemini bet: ${String(generatedBetChips)} chips. Poker Lab calculated the answer.`)
+            : CHECKED_AGAINST[sent]}
         </p>
       )}
       {answer?.routeNote != null && <p className="mt-1.5 text-[12.5px] text-chalk-mute">{answer.routeNote}</p>}

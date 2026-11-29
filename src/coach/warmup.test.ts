@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { hybridParams, warmDeviceModel, warmupParams, WARMUP_PROMPT } from './firebase';
 import { recentCoachLog } from './log';
 import { DEVICE_HAND_SYSTEM_INSTRUCTION, HAND_REPLY } from './prompts';
-import { AI_NOT_LOADED_REASON, CoachRuntime } from './runtime';
+import { CoachRuntime } from './runtime';
 import { DeviceWarmup, WARMUP_FAILED, type WarmAttempt, type WarmupView } from './warmup';
 
 /** A warm-up whose tries are scripted, with the views it reported and the gesture it waits for. */
@@ -128,11 +128,17 @@ describe('the warm-up call through Firebase AI Logic', () => {
     expect(created).toBe(0);
   });
 
-  it('stays idle, without throwing, when the Firebase part of the app did not load', async () => {
+  it('keeps the automatic warm-up local and does not load Firebase when its bundle is unavailable', async () => {
     const fail = (): Promise<never> => Promise.reject(new TypeError('Failed to fetch dynamically imported module'));
-    const runtime = new CoachRuntime({ firebase: fail, firestore: fail }, { nextGesture: () => undefined });
+    let firebaseLoads = 0;
+    const runtime = new CoachRuntime({
+      firebase: () => { firebaseLoads += 1; return fail(); },
+      firestore: fail,
+    }, { nextGesture: () => undefined });
     await runtime.warmDeviceModel();
     expect(runtime.getView().warmup).toEqual({ status: 'idle' });
-    expect(runtime.getView().problem).toBe(AI_NOT_LOADED_REASON);
+    expect(runtime.getView().problem).toBeNull();
+    expect(runtime.getView().firebase).toBe('starting');
+    expect(firebaseLoads).toBe(0);
   });
 });

@@ -10,7 +10,15 @@ import type { ActionType, Street } from '../game/engine';
 import type { HandRecord } from '../game/record';
 import { bluffLevelFor, type AdaptationSummary, type HeroTendencies } from '../game/adaptive';
 import { likelyHands, type ActingOrder, type OddsBasis } from './likelyHands';
-import { riverBreakEvenCallAmountChips, riverCallValueChips } from './riverPrice';
+import {
+  defaultRiverPriceBet,
+  evaluateRiverPriceBet,
+  riverPriceBetRanges,
+  riverPriceBetStep,
+  type RiverPriceInput,
+  type RiverPriceRanges,
+  type RiverPriceScenario,
+} from './riverPrice';
 import {
   CHIPS_PER_BB,
   MADE_NAME,
@@ -86,23 +94,13 @@ export interface DecisionFact {
    * Null when that conditional estimate does not support the plan or the actions cannot be compared.
    */
   chipCost: number | null;
-  /**
-   * A locally checked river price counterfactual. The theoretical break-even price must fall within
-   * this spot's legal stack interval; the alternate bet is a legal chip size and clears rounding noise.
-   */
-  riverPriceExercise?: RiverPriceExercise | null;
+  /** Local pot/range/stack facts, safe amount bands and a deterministic fallback for a river-price lesson. */
+  riverPriceExercise?: RiverPriceScenario | null;
   /**
    * For a decision that differed from the plan: how many chips went in differently from what the plan's
    * action would have put in (more, or fewer). The size of the choice, not a loss; null for a matched decision.
    */
   chipsAtStake: number | null;
-}
-
-export interface RiverPriceExercise {
-  testBetChips: number;
-  breakEvenCallChips: number;
-  callValueChips: number;
-  correctAction: 'call' | 'fold';
 }
 
 export interface AgentReadFact {
@@ -239,7 +237,7 @@ function riverPriceExerciseFor(
   toCall: number,
   chips: (amount: number) => number,
   bigBlind: number,
-): RiverPriceExercise | null {
+): RiverPriceScenario | null {
   if (
     decision.street !== 'river' || toCall <= 0 || opponentsLeft !== 1 || state.opponentsWithChips !== 1 ||
     state.heroStreetBet !== 0 || state.heroStack <= toCall || state.opponentStack === null ||
@@ -255,49 +253,36 @@ function riverPriceExerciseFor(
   const basis = oddsBasis;
   if (basis.kind !== 'bet' || !basis.river || basis.others !== 0) return null;
 
-  // Match the whole-percent share displayed to the learner, then express the break-even call
-  // amount in the same displayed chip units as the lesson.
-  const share = Math.round(winChancePct) / 100;
-  if (share <= 0 || share >= 0.45) return null;
+  const sharePct = Math.round(winChancePct);
+  if (sharePct <= 0 || sharePct >= 45) return null;
   const potBeforeBetChips = chips(pot - toCall);
   const currentBetChips = chips(toCall);
   if (potBeforeBetChips <= 0 || currentBetChips <= 0) return null;
 
-  const breakEvenCallChips = riverBreakEvenCallAmountChips(potBeforeBetChips, share * 100);
-  if (breakEvenCallChips === null) return null;
-
-  // The theoretical threshold must fall inside the price interval this table could legally reach.
-  // The alternate bet itself is then quantized to a legal whole-chip opening bet below.
+  const betStepChips = riverPriceBetStep(bigBlind);
+  if (betStepChips === null) return null;
+  const effectiveStackChips = chips(Math.min(state.heroStack, state.opponentStack + toCall));
   const minBetChips = chips(bigBlind);
-  const effectiveMaxBetChips = chips(Math.min(state.heroStack, state.opponentStack + toCall));
-  if (breakEvenCallChips < minBetChips || breakEvenCallChips > effectiveMaxBetChips) return null;
-
-  // Keep the theoretical threshold inside the legal range, and test a legal size below the recorded
-  // bet on either side of that threshold. The threshold may be fractional even when table bets are whole chips.
-  const quantum = 10 / bigBlind;
-  const delta = Math.max(quantum, Math.round((breakEvenCallChips * 0.12) / quantum) * quantum);
-  const roundLegalAmount = (target: number, round: 'down' | 'up'): number => {
-    const raw = target / quantum;
-    const whole = round === 'down' ? Math.floor(raw + 1e-9) : Math.ceil(raw - 1e-9);
-    return chips(whole);
+  const maxBetChips = Math.floor(effectiveStackChips / betStepChips) * betStepChips;
+  const input: RiverPriceInput = {
+    potBeforeBetChips,
+    winChancePct: sharePct,
+    minBetChips,
+    maxBetChips,
+    effectiveStackChips,
+    recordedBetChips: currentBetChips,
+    betStepChips,
   };
-  const candidates = [
-    roundLegalAmount(breakEvenCallChips - delta, 'down'),
-    roundLegalAmount(breakEvenCallChips + delta, 'up'),
-  ].filter((candidate, index, all) =>
-    candidate >= minBetChips && candidate <= effectiveMaxBetChips && candidate < currentBetChips &&
-    Math.abs(candidate - breakEvenCallChips) >= quantum && all.indexOf(candidate) === index,
-  );
-  const withValue = candidates.map((testBetChips) => {
-    const callValueChips = riverCallValueChips(potBeforeBetChips, testBetChips, share * 100);
-    return { testBetChips, callValueChips, correctAction: callValueChips > 0 ? 'call' as const : 'fold' as const };
-  }).filter((candidate) => Math.abs(candidate.callValueChips) >= quantum);
-  if (withValue.length === 0) return null;
+  const ranges: RiverPriceRanges | null = riverPriceBetRanges(input);
+  if (ranges === null || ranges.callRanges.length === 0 || ranges.foldRanges.length === 0) return null;
 
-  // Stable per hand and decision, so repeated coaching never changes the exercise.
-  const chosen = withValue[seedFrom(`${record.id}:${String(decision.actionIndex)}:river-price`) % withValue.length];
-  if (chosen === undefined) return null;
-  return { ...chosen, breakEvenCallChips };
+  // Stable per hand and decision, and independent from any model proposal.
+  const defaultBetChips = defaultRiverPriceBet(ranges, seedFrom(`${record.id}:${String(decision.actionIndex)}:river-price`));
+  if (defaultBetChips === null) return null;
+  const fallback = evaluateRiverPriceBet(input, defaultBetChips);
+  if (fallback === null) return null;
+  const scenario: RiverPriceScenario = { ...input, ...ranges, defaultBetChips };
+  return scenario;
 }
 
 /** Builds the facts of one finished hand. Never throws on a valid record. */

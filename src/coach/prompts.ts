@@ -1,11 +1,11 @@
 /**
- * Hand models receive a compact focus context and select one question ID. They never receive a raw
- * hand history, player name, hand id or date.
+ * Hand models receive a compact focus context and never receive a raw hand history, player name, hand
+ * ID, timestamp, plan answer, or finished-hand result. In an eligible river exercise, the model also
+ * receives only the legal total-bet bounds and returns a proposed amount; the app checks and scores it.
  *
- * Where hand details may be read is decided before any call (`policy.ts`): a Play Table hand goes to
- * Gemini Nano first and to the cloud only as a fallback; an imported hand is read only by Gemini Nano
- * on this device, and its focus context goes to the cloud only when the player taps to send that hand;
- * the session review sends totals only, after a click.
+ * Where hand details may be read is decided before any call (`policy.ts`): a Play Table hand and an
+ * imported hand stay on this device until the player reviews the exact focus and taps to send it;
+ * a session review sends totals only, after a separate click.
  *
  * Gemini Nano and the cloud receive the same focus context and question IDs. The verifier accepts only
  * a question built from the current focus decision.
@@ -17,7 +17,8 @@
  * index-signature schema type without a cast.
  */
 export type JsonSchema = {
-  type: 'object' | 'string';
+  type: 'object' | 'string' | 'number';
+  additionalProperties?: boolean;
   description?: string;
   enum?: string[];
   properties?: Record<string, JsonSchema>;
@@ -32,6 +33,10 @@ export interface ReplyFormat {
   deviceConstraint: JsonSchema & { additionalProperties: false };
   /** Longest allowed length of every field, checked by the verifier. */
   limits: Readonly<Record<string, number>>;
+  /** Fields that must be JSON integers. Their legal value ranges are checked against local facts. */
+  integerFields: readonly string[];
+  /** Require the parsed JSON object to contain exactly the declared fields. */
+  exactFields?: boolean;
   /**
    * The prompt itself names every field and its length, so Gemini Nano is not also given the schema to
    * read (Chrome's `omitResponseConstraintInput`); its reply is still held to the schema.
@@ -39,18 +44,29 @@ export interface ReplyFormat {
   promptNamesFields: boolean;
 }
 
-function replyFormat(fields: Readonly<Record<string, { description: string; limit: number }>>, promptNamesFields: boolean): ReplyFormat {
+function replyFormat(
+  fields: Readonly<Record<string, { description: string; limit?: number; type?: 'string' | 'number' }>>,
+  promptNamesFields: boolean,
+): ReplyFormat {
   const properties: Record<string, JsonSchema> = {};
   const limits: Record<string, number> = {};
+  const integerFields: string[] = [];
   for (const [name, field] of Object.entries(fields)) {
-    properties[name] = { type: 'string', description: field.description };
-    limits[name] = field.limit;
+    const type = field.type ?? 'string';
+    properties[name] = { type, description: field.description };
+    if (type === 'string') {
+      if (field.limit === undefined) throw new Error(`The string reply field ${name} needs a length limit`);
+      limits[name] = field.limit;
+    } else {
+      integerFields.push(name);
+    }
   }
   const required = Object.keys(fields);
   return {
     cloudSchema: { type: 'object', properties, required },
     deviceConstraint: { type: 'object', properties, required, additionalProperties: false },
     limits,
+    integerFields,
     promptNamesFields,
   };
 }
@@ -59,7 +75,7 @@ function replyFormat(fields: Readonly<Record<string, { description: string; limi
  * Bump when the hand prompt's template or reply format changes in a way its facts do not show,
  * so answers saved for the old prompt are no longer reused (`answerCache.ts`).
  */
-export const HAND_PROMPT_VERSION = 12;
+export const HAND_PROMPT_VERSION = 13;
 
 /** Both hand prompts end with the line that names the field and its length (`REPLY_LINE`). */
 export const HAND_REPLY = replyFormat(
@@ -89,6 +105,33 @@ export function handReplyForQuestionIds(questionIds: readonly string[]): ReplyFo
     ...HAND_REPLY,
     cloudSchema: withEnum(HAND_REPLY.cloudSchema),
     deviceConstraint: { ...withEnum(HAND_REPLY.deviceConstraint), additionalProperties: false },
+  };
+}
+
+/** A generated river-price follow-up: Gemini chooses an integer amount, never the poker answer. */
+export function handReplyForRiverPrice(questionId: string): ReplyFormat {
+  const format = replyFormat(
+    {
+      questionId: { description: 'The exact river-price follow-up ID given in the prompt.', limit: 32 },
+      betChips: {
+        type: 'number',
+        description: 'A whole-number bet from one of the allowed intervals in the task.',
+      },
+    },
+    true,
+  );
+  const withQuestionEnum = (schema: JsonSchema): JsonSchema => ({
+    ...schema,
+    properties: {
+      ...schema.properties,
+      questionId: { type: 'string', description: 'The exact river-price follow-up ID given in the prompt.', enum: [questionId] },
+    },
+  });
+  return {
+    ...format,
+    cloudSchema: withQuestionEnum(format.cloudSchema),
+    deviceConstraint: { ...withQuestionEnum(format.deviceConstraint), additionalProperties: false },
+    exactFields: true,
   };
 }
 
@@ -130,6 +173,21 @@ export const DEVICE_HAND_SYSTEM_INSTRUCTION = [
   'The app writes and grades the question from the hand facts and its poker rules. Return only the exact ID, without explanation or advice.',
 ].join('\n');
 
+/** A model-authored river-price drill. The model supplies only a proposed legal price, never the solution. */
+export const HAND_RIVER_PRICE_SYSTEM_INSTRUCTION = [
+  'You help a poker beginner study one finished no-limit hold\'em hand.',
+  'Create a new river-price question by proposing a different legal whole-chip total bet in the allowed range.',
+  'Do not choose the answer, estimate odds, calculate a value, or reveal whether to call or fold. Poker Lab validates the amount and calculates the answer locally.',
+  'Return only the exact JSON fields requested.',
+].join('\n');
+
+/** Gemini Nano's shorter instructions for authoring a river-price amount. */
+export const DEVICE_HAND_RIVER_PRICE_SYSTEM_INSTRUCTION = [
+  'Create a new river-price question by proposing a different legal whole-chip total bet in the allowed range.',
+  'Do not choose call or fold or calculate the answer. Poker Lab checks the amount and calculates the answer locally.',
+  'Return only the requested JSON fields.',
+].join('\n');
+
 export const REVIEW_SYSTEM_INSTRUCTION = [
   'You are a calm, friendly poker coach for beginners. You turn practice statistics into a short study plan.',
   ...SHARED_RULES,
@@ -141,7 +199,36 @@ function bulletList(lines: readonly string[]): string {
 }
 
 /** The model selects a verified follow-up; the app writes and grades it. */
-export function handPrompt(lines: readonly string[], firstQuestionId: string, choices: readonly string[]): string {
+export interface RiverPricePromptBounds {
+  questionId: string;
+  minBetChips: number;
+  maxBetChips: number;
+  betRanges: readonly { minChips: number; maxChips: number }[];
+}
+
+function riverPriceRangeText(ranges: RiverPricePromptBounds['betRanges']): string {
+  return ranges.map(({ minChips, maxChips }) => minChips === maxChips ? String(minChips) : `${String(minChips)}–${String(maxChips)}`).join(', ');
+}
+
+export function riverPriceTask(bounds: RiverPricePromptBounds): string[] {
+  return [
+    `Create the follow-up ${bounds.questionId} with a new total river bet size.`,
+    `Choose a whole-number total river bet from these legal alternatives (chips): ${riverPriceRangeText(bounds.betRanges)}.`,
+    'The recorded bet is not an available choice.',
+    'Keep the same one-opponent range. Do not choose call or fold and do not calculate, reveal, or guess the answer; Poker Lab checks the bet and calculates the answer locally.',
+    `Reply as JSON with exactly two fields: "questionId" set to "${bounds.questionId}" and "betChips" set to the proposed whole-number total bet.`,
+  ];
+}
+
+export function handPrompt(
+  lines: readonly string[],
+  firstQuestionId: string,
+  choices: readonly string[],
+  riverPrice?: RiverPricePromptBounds | null,
+): string {
+  if (riverPrice !== undefined && riverPrice !== null) {
+    return ['FOCUS CONTEXT', bulletList(lines), '', 'TASK', ...riverPriceTask(riverPrice)].join('\n');
+  }
   return [
     'FOCUS CONTEXT',
     bulletList(lines),
@@ -154,7 +241,15 @@ export function handPrompt(lines: readonly string[], firstQuestionId: string, ch
 }
 
 /** Gemini Nano's prompt for one hand. */
-export function deviceHandPrompt(lines: readonly string[], firstQuestionId: string, choices: readonly string[]): string {
+export function deviceHandPrompt(
+  lines: readonly string[],
+  firstQuestionId: string,
+  choices: readonly string[],
+  riverPrice?: RiverPricePromptBounds | null,
+): string {
+  if (riverPrice !== undefined && riverPrice !== null) {
+    return ['FOCUS CONTEXT', bulletList(lines), '', 'TASK', ...riverPriceTask(riverPrice)].join('\n');
+  }
   return [
     'FOCUS CONTEXT',
     bulletList(lines),

@@ -1,11 +1,11 @@
 # Hand Coach
 
-Play a hand with practice chips or open **Stats → Load demo hands** and choose Jack-four. Select your move on the river and open **Review hand**. Poker Lab calculates the numbers. Gemini selects a follow-up question that fits the decision. The app checks that choice, displays the source and scores your answer.
+Play a hand with practice chips or open **Stats → Load demo hands** and choose Jack-four. Select your move on the river and open **Review hand**. Poker Lab calculates the numbers. Gemini selects a follow-up question that fits the decision. On eligible river hands, including the fictional King-eight hand, it can propose a different bet in chips. Poker Lab checks the size and calculates the value of calling against the same assumed range. The coach uses 10 practice chips per big blind, including for imported hands. The source label identifies a fresh model proposal, a saved response or the rule-book coach.
 
 | Source shown in the game | What happened |
 | --- | --- |
 | Gemini Nano · kept on this device | Chrome used its installed model. |
-| Focus details sent to a named cloud model | Firebase AI Logic used the cloud model. On imported hands you can inspect **What is sent** before choosing to send a single decision. |
+| Focus details sent to a named cloud model | Firebase AI Logic used the cloud model. You can inspect **What is sent** before choosing to send one decision from the practice table or an imported hand. |
 | Rule-book coach · no AI | The app selected a question using local rules. |
 
 To check Nano, open the game with `?nano-check` and choose **Run five hands**. Each fictional hand gets a record with its response source and timing. **Download JSON** saves the results. Chrome's model availability depends on the computer and profile. [Chrome requirements](https://developer.chrome.com/docs/ai/get-started)

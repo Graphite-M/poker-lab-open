@@ -12,7 +12,7 @@ import {
   type VerificationProblem,
   type VerificationResult,
 } from './verifier';
-import { learningQuestionChoices } from './learning';
+import { followUpQuestion, learningQuestionChoices, riverPriceGenerationBounds } from './learning';
 import type { CoachText } from './wording';
 
 /**
@@ -28,7 +28,18 @@ const result = (problems: VerificationProblem[]): VerificationResult => ({ passe
  */
 export function checkHandReply(content: CoachText, facts: HandFacts): VerificationResult {
   const allowed = learningQuestionChoices(facts).some((choice) => choice.id === content.questionId);
-  return allowed ? result([]) : result([{ kind: 'question', found: content.questionId ?? '' }]);
+  if (!allowed) return result([{ kind: 'question', found: content.questionId ?? '' }]);
+  const bounds = riverPriceGenerationBounds(facts);
+  if (bounds === null) {
+    return content.betChips === undefined ? result([]) : result([{ kind: 'betPrice', found: 'price was not requested for this focus' }]);
+  }
+  if (content.questionId !== bounds.questionId || !Number.isSafeInteger(content.betChips)) {
+    return result([{ kind: 'betPrice', found: 'missing or invalid integer price' }]);
+  }
+  const question = followUpQuestion(facts, content.questionId, content.betChips);
+  return question?.riverPriceResult?.priceSource === 'requested'
+    ? result([])
+    : result([{ kind: 'betPrice', found: 'price was outside the locally checked range' }]);
 }
 
 /** What each number of a study plan may mean: Practice records by drill, counts by pattern, and the totals. */

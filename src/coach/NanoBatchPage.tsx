@@ -108,6 +108,41 @@ function modelReplyFrom(calls: readonly NanoBatchModelCall[]): string | null {
   return [...calls].reverse().find((call) => call.rawText !== null)?.rawText ?? null;
 }
 
+interface RiverPriceProposal {
+  questionId: string;
+  betChips: number;
+}
+
+function riverPriceProposalFrom(text: string | null): RiverPriceProposal | null {
+  if (text === null) return null;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
+    const questionId = Reflect.get(parsed, 'questionId');
+    const betChips = Reflect.get(parsed, 'betChips');
+    return typeof questionId === 'string' && Number.isSafeInteger(betChips)
+      ? { questionId, betChips: betChips as number }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function displayedRiverPrice(question: NanoBatchQuestion | null): number | null {
+  if (question === null) return null;
+  const match = /^At a (\d+(?:\.\d+)?)-chip river bet, which earns more against the fixed range\?$/.exec(question.prompt);
+  if (match === null) return null;
+  const betChips = Number(match[1]);
+  return Number.isSafeInteger(betChips) ? betChips : null;
+}
+
+function riverPriceScenarioFor(facts: HandFacts, step: number | null): NanoBatchRow['riverPriceScenario'] {
+  if (step === null) return null;
+  const decision = facts.decisions.find((entry) => entry.step === step);
+  const exercise = decision?.riverPriceExercise;
+  return decision === undefined || exercise == null ? null : { step, exercise };
+}
+
 function makeRow(input: {
   testCase: NanoBatchCase;
   facts: HandFacts;
@@ -121,6 +156,7 @@ function makeRow(input: {
   const modelQuestionId = questionFromRawText(rawText);
   const defaultQuestion = defaultFollowUpQuestion(facts);
   const selectedQuestion = answer.followUp;
+  const riverPriceScenario = riverPriceScenarioFor(facts, selectedQuestion?.step ?? defaultQuestion?.step ?? null);
   const verification = answer.answer.verification;
   const latestModelSource = [...calls].reverse().find((call) => call.source !== null)?.source ?? null;
   const outcome = classifyNanoBatchOutcome({
@@ -147,6 +183,7 @@ function makeRow(input: {
     answerLatencyMs: answer.answer.latencyMs,
     calls,
     verification: verification === null ? null : { passed: verification.passed, problems: verification.problems },
+    riverPriceScenario,
     offlineCause: answer.answer.offlineCause,
     fallbackReason: answer.answer.fallbackReason,
     shown: {
@@ -167,6 +204,7 @@ function makeRow(input: {
 
 function failedRow(testCase: NanoBatchCase, facts: HandFacts | null, deviceState: string, error: unknown): NanoBatchRow {
   const details = errorDetails(error);
+  const defaultQuestion = facts === null ? null : defaultFollowUpQuestion(facts);
   return {
     caseId: testCase.id,
     label: testCase.label,
@@ -180,12 +218,13 @@ function failedRow(testCase: NanoBatchCase, facts: HandFacts | null, deviceState
     answerLatencyMs: 0,
     calls: [],
     verification: null,
+    riverPriceScenario: facts === null ? null : riverPriceScenarioFor(facts, defaultQuestion?.step ?? null),
     offlineCause: 'failed',
     fallbackReason: `${details.name}: ${details.message}`,
     shown: { source: 'Rule-book coach · no AI', headline: '', explanation: '', tip: '', questionId: null },
     modelQuestionId: null,
     selectedQuestion: null,
-    deterministicDefaultQuestion: toBatchQuestion(facts === null ? null : defaultFollowUpQuestion(facts)),
+    deterministicDefaultQuestion: toBatchQuestion(defaultQuestion),
     modelChangedQuestionId: null,
   };
 }
@@ -486,6 +525,10 @@ function BatchResult({ row }: { row: NanoBatchRow }): ReactElement {
   const questionDiffers = row.modelChangedQuestionId === null
     ? 'Not measured'
     : row.modelChangedQuestionId ? 'Yes' : 'No';
+  const priceProposal = riverPriceProposalFrom(modelReplyFrom(row.calls));
+  const priceResult = row.selectedQuestion?.riverPriceResult ?? null;
+  const displayedBetChips = displayedRiverPrice(row.selectedQuestion);
+  const priceScenario = row.riverPriceScenario;
   return (
     <article className="rounded-xl border border-hair bg-panel p-4" data-case={row.caseId}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -520,6 +563,37 @@ function BatchResult({ row }: { row: NanoBatchRow }): ReactElement {
           <div className="mt-2 space-y-1 text-sm text-chalk-soft">{questionDetails(row.deterministicDefaultQuestion)}</div>
         </div>
       </div>
+      {priceScenario !== null && (
+        <section aria-label="River price evidence" className="mt-4 rounded-lg border border-hair bg-panel-2 p-3">
+          <h3 className="text-sm font-semibold">River price evidence</h3>
+          <dl className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+            <Fact label="Model proposal" value={priceProposal?.betChips ?? 'None'} />
+            <Fact label="Proposal question" value={priceProposal?.questionId ?? 'None'} />
+            <Fact label="Accepted price" value={priceResult?.acceptedBetChips ?? 'None'} />
+            <Fact label="Shown price" value={displayedBetChips ?? 'None'} />
+            <Fact label="Price source" value={priceResult?.priceSource ?? 'No price question'} />
+            <Fact label="Local default" value={priceScenario.exercise.defaultBetChips} />
+            <Fact label="Call EV vs fold" value={priceResult?.callValueChips ?? 'Not measured'} />
+            <Fact label="Best action" value={priceResult?.correctAction ?? 'Not measured'} />
+          </dl>
+          <details className="mt-3 rounded-lg border border-hair bg-panel p-3 text-sm">
+            <summary className="cursor-pointer font-semibold">Scenario and safe price bands</summary>
+            <dl className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+              <Fact label="Question step" value={priceScenario.step} />
+              <Fact label="Pot before bet" value={priceScenario.exercise.potBeforeBetChips} />
+              <Fact label="Win chance" value={`${String(priceScenario.exercise.winChancePct)}%`} />
+              <Fact label="Legal bet" value={`${String(priceScenario.exercise.minBetChips)}–${String(priceScenario.exercise.maxBetChips)} chips`} />
+              <Fact label="Effective stack" value={priceScenario.exercise.effectiveStackChips} />
+              <Fact label="Recorded bet" value={priceScenario.exercise.recordedBetChips} />
+              <Fact label="Bet increment" value={priceScenario.exercise.betStepChips} />
+              <Fact label="Safe alternatives" value={priceScenario.exercise.alternativeBetCount} />
+              <Fact label="Break-even call" value={priceScenario.exercise.breakEvenCallChips} />
+              <Fact label="Call-price bands" value={priceScenario.exercise.callRanges.map((range) => `${String(range.minChips)}–${String(range.maxChips)} step ${String(range.stepChips)}`).join(', ') || 'None'} />
+              <Fact label="Fold-price bands" value={priceScenario.exercise.foldRanges.map((range) => `${String(range.minChips)}–${String(range.maxChips)} step ${String(range.stepChips)}`).join(', ') || 'None'} />
+            </dl>
+          </details>
+        </section>
+      )}
       {row.verification?.problems.length ? (
         <ul className="mt-3 list-disc pl-5 text-sm text-loss">{row.verification.problems.map((problem) => <li key={`${problem.kind}-${problem.found}`}>{`${problem.kind}: ${problem.found}`}</li>)}</ul>
       ) : null}

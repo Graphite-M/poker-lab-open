@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { analyze } from '../analysis/analyze';
 import { explainHand, reviewSession, sourceLabel } from './coach';
 import { buildHandFacts } from './facts';
@@ -13,6 +13,7 @@ const facts = buildHandFacts(record, { kind: 'table', iterations: 200 });
 
 afterEach(() => {
   Reflect.deleteProperty(globalThis, 'LanguageModel');
+  vi.restoreAllMocks();
 });
 
 /** Loaders whose Firebase chunk fails like a stale or offline tab does. */
@@ -104,5 +105,35 @@ describe('local Nano without Firebase configuration', () => {
     });
     expect(reply).toEqual({ text: '{"questionId":"q1"}', source: 'on_device' });
     expect(created).toBe(1);
+  });
+
+  it('warms Gemini Nano through Chrome locally without loading Firebase or making a network request', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    const prompts: string[] = [];
+    let firebaseLoads = 0;
+    Reflect.set(globalThis, 'LanguageModel', {
+      availability: async () => 'available',
+      create: async () => ({
+        prompt: async (input: string) => {
+          prompts.push(input);
+          return 'true';
+        },
+        destroy: () => undefined,
+      }),
+    });
+    const runtime = new CoachRuntime({
+      firebase: async () => {
+        firebaseLoads += 1;
+        throw new Error('Firebase must not load during the local Nano warm-up');
+      },
+      firestore: async () => { throw new Error('Firestore is not used during warm-up'); },
+    });
+
+    await runtime.warmDeviceModel();
+
+    expect(firebaseLoads).toBe(0);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(prompts).toEqual(['Answer true.']);
+    expect(runtime.getView().warmup.status).toBe('warm');
   });
 });

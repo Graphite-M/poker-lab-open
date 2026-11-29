@@ -6,16 +6,43 @@ import { fixedSyntheticNanoBatch } from '../coach/nanoBatch';
 import { lessonDecision, offlineCoachText } from '../coach/wording';
 import { sampleTableHand } from '../coach/sampleHand';
 import type { CoachCheckEntry } from '../storage/coachChecks';
-import { HAND_SUMMARY_PRIVACY_COPY, HandCloudRetryAction, HandCoachBody } from './HandCoach';
+import { HAND_SUMMARY_PRIVACY_COPY, HandCloudRetryAction, HandCoach, HandCoachBody } from './HandCoach';
+import { CoachShell } from './CoachCard';
+import type { CoachAnswer } from '../coach/coach';
 import { HandViewer } from '../tabs/analysis/HandViewer';
 
 const facts = buildHandFacts(sampleTableHand(), { kind: 'table', iterations: 200 });
 
+describe('Hand Coach authorship', () => {
+  const modelAnswer: CoachAnswer<unknown> = {
+    content: {}, source: 'on_device', model: null, latencyMs: 1500, savedAt: null,
+    verification: { passed: true, problems: [] }, fallbackReason: null, offlineCause: null, routeNote: null,
+  };
+
+  it('identifies who supplied a verified bet and who calculated the answer, including on reopening', () => {
+    const saved = renderToStaticMarkup(<CoachShell title="Hand Coach" answer={{ ...modelAnswer, savedAt: 42 }} thinking={false} sent="focus" generatedBetChips={31} />);
+    expect(saved).toContain('Saved Gemini bet: 31 chips. Poker Lab calculated the answer.');
+    const fresh = renderToStaticMarkup(<CoachShell title="Hand Coach" answer={modelAnswer} thinking={false} sent="focus" generatedBetChips={31} />);
+    expect(fresh).toContain('Gemini set the bet to 31 chips. Poker Lab calculated the answer.');
+    expect(saved).toContain('saved');
+    const catalog = renderToStaticMarkup(<CoachShell title="Hand Coach" answer={modelAnswer} thinking={false} sent="focus" />);
+    expect(catalog).toContain('Gemini selected the follow-up.');
+    expect(catalog).not.toContain('Gemini set the bet');
+  });
+
+  it('never credits an offline or rejected answer with proposing a bet', () => {
+    const offline = renderToStaticMarkup(<CoachShell title="Hand Coach" answer={{ ...modelAnswer, source: 'offline' }} thinking={false} sent="focus" generatedBetChips={31} />);
+    expect(offline).not.toContain('Gemini set the bet');
+    const rejected = renderToStaticMarkup(<CoachShell title="Hand Coach" answer={{ ...modelAnswer, verification: { passed: false, problems: [] } }} thinking={false} sent="focus" generatedBetChips={31} />);
+    expect(rejected).not.toContain('Gemini set the bet');
+  });
+});
+
 describe('Hand Coach cloud summary disclosure', () => {
   it('names the included hand details and omitted identifiers without calling the summary anonymous', () => {
     expect(HAND_SUMMARY_PRIVACY_COPY).toContain('your cards, the focus round and board');
-    expect(HAND_SUMMARY_PRIVACY_COPY).toContain('Player names, hand IDs, action history, and timestamps are omitted;');
-    expect(HAND_SUMMARY_PRIVACY_COPY).toContain('details may still identify a hand.');
+    expect(HAND_SUMMARY_PRIVACY_COPY).toContain('Player names, hand IDs, action history and timestamps stay on this device.');
+    expect(HAND_SUMMARY_PRIVACY_COPY).toContain('cards and amounts may still identify a hand.');
     expect(HAND_SUMMARY_PRIVACY_COPY).not.toMatch(/anonymous/u);
   });
 
@@ -37,6 +64,12 @@ describe('Hand Coach cloud summary disclosure', () => {
 });
 
 describe('Hand Coach first attempt', () => {
+  it('waits for the hand facts before reporting that there is no decision', () => {
+    const markup = renderToStaticMarkup(<HandCoach request={{ key: 'waiting-for-facts', build: () => facts }} />);
+    expect(markup).toContain('aria-busy="true"');
+    expect(markup).not.toContain('No decision is available');
+  });
+
   it('labels a wrong first action as the learner action and shows the actual plan action', () => {
     const firstCheck = firstActionQuestion(facts);
     if (firstCheck === null) throw new Error('test hand has no first check');

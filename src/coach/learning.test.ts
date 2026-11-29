@@ -3,7 +3,7 @@ import { callPrice } from '../core/odds';
 import { buildHandFacts } from './facts';
 import { nineFiveFacts } from './handFixtures';
 import { fixedSyntheticNanoBatch } from './nanoBatch';
-import { defaultFollowUpQuestion, deviceLearningChoiceLines, firstActionQuestion, followUpQuestion, learningChoiceLines, learningQuestionChoices, questionSelectionContext } from './learning';
+import { defaultFollowUpQuestion, deviceLearningChoiceLines, firstActionQuestion, followUpQuestion, learningChoiceLines, learningQuestionChoices, questionSelectionContext, riverPriceGenerationBounds } from './learning';
 import { lessonDecision } from './wording';
 
 describe('follow-up questions stay with the hand lesson', () => {
@@ -28,7 +28,7 @@ describe('follow-up questions stay with the hand lesson', () => {
   });
 
   it('offers a verified fixed-range river counterfactual on the qualifying Nano demo hands', () => {
-    const offered: Array<{ label: string; answer: string }> = [];
+    const offered: string[] = [];
     for (const item of fixedSyntheticNanoBatch()) {
       const facts = buildHandFacts(item.record, { kind: 'imported', iterations: 2_000 });
       const choice = learningQuestionChoices(facts).find((entry) => entry.kind === 'riverPrice');
@@ -36,22 +36,90 @@ describe('follow-up questions stay with the hand lesson', () => {
       const decision = facts.decisions.find((entry) => entry.step === choice.step);
       const question = followUpQuestion(facts, choice.id);
       if (decision?.riverPriceExercise == null || question === null) throw new Error(`${item.label} has no verified river exercise`);
-      offered.push({ label: item.label, answer: question.answer });
+      offered.push(item.label);
 
-      expect(question.answer).toBe(decision.riverPriceExercise.correctAction);
+      expect(question.answer).toBe(question.riverPriceResult?.correctAction);
       expect(question.options.map((option) => option.value).sort()).toEqual(['call', 'fold']);
       expect(question.context).toContain('keep the same one-opponent range and win-share estimate at every bet size');
-      expect(question.context).toContain(`bet ${String(decision.riverPriceExercise.testBetChips)} chips`);
+      expect(question.context).toContain(`bet ${String(decision.riverPriceExercise.defaultBetChips)} chips`);
       expect(question.explanation).toContain(`${String(decision.winChancePct)}% ×`);
       expect(question.explanation).toContain(`break-even call price is about ${String(decision.riverPriceExercise.breakEvenCallChips)} chips`);
-      expect(learningChoiceLines(facts).join('\n')).not.toContain(String(decision.riverPriceExercise.testBetChips));
+      expect(question.riverPriceResult).toMatchObject({
+        requestedBetChips: null,
+        acceptedBetChips: decision.riverPriceExercise.defaultBetChips,
+        priceSource: 'fallback',
+      });
+      const bounds = riverPriceGenerationBounds(facts);
+      expect(bounds).toMatchObject({ questionId: choice.id, minBetChips: 10 });
+      expect(bounds?.maxBetChips).toBeGreaterThan(10);
+      expect(bounds?.betRanges.length).toBeGreaterThan(0);
+      const menu = learningChoiceLines(facts).join('\n');
+      const allowedPrices = bounds?.betRanges
+        .map((range) => range.minChips === range.maxChips ? String(range.minChips) : `${String(range.minChips)}–${String(range.maxChips)}`)
+        .join(', ');
+      expect(menu).toContain(`allowed sizes ${String(allowedPrices)} chips`);
+      expect(menu).not.toContain('break-even call price');
     }
 
-    expect(offered).toEqual([
-      { label: 'King-eight', answer: 'call' },
-      { label: 'Queen-four', answer: 'fold' },
-      { label: 'Jack-three', answer: 'call' },
+    expect(offered).toEqual(['King-eight', 'Queen-four', 'Jack-three']);
+    const kingEight = fixedSyntheticNanoBatch().find((item) => item.label === 'King-eight');
+    if (kingEight === undefined) throw new Error('the fixed King-eight demo hand is missing');
+    const kingFacts = buildHandFacts(kingEight.record, { kind: 'imported', iterations: 2_000 });
+    expect(riverPriceGenerationBounds(kingFacts)?.betRanges).toEqual([
+      { minChips: 10, maxChips: 32 },
+      { minChips: 40, maxChips: 219 },
+      { minChips: 221, maxChips: 860 },
     ]);
+  });
+
+  it('grades a requested legal price locally, rejects recorded/near-threshold sizes, and repeats after reload', () => {
+    const hand = fixedSyntheticNanoBatch().find((item) => item.label === 'King-eight');
+    if (hand === undefined) throw new Error('the fixed King-eight hand is missing');
+    const facts = buildHandFacts(hand.record, { kind: 'imported', iterations: 2_000 });
+    const choice = learningQuestionChoices(facts).find((entry) => entry.kind === 'riverPrice');
+    if (choice === undefined) throw new Error('the King-eight hand has no river-price choice');
+    const decision = facts.decisions.find((entry) => entry.step === choice.step);
+    if (decision?.riverPriceExercise == null) throw new Error('the King-eight hand has no river-price facts');
+    const scenario = decision.riverPriceExercise;
+    const callSize = scenario.callRanges[0]?.minChips;
+    const foldSize = scenario.foldRanges[0]?.maxChips;
+    if (callSize === undefined || foldSize === undefined) throw new Error('the river-price example lacks both safe sides');
+
+    const callQuestion = followUpQuestion(facts, choice.id, callSize);
+    const foldQuestion = followUpQuestion(facts, choice.id, foldSize);
+    if (callQuestion === null || foldQuestion === null) throw new Error('a requested river price did not build a question');
+    expect(callQuestion.answer).toBe('call');
+    expect(callQuestion.riverPriceResult).toMatchObject({ requestedBetChips: callSize, acceptedBetChips: callSize, priceSource: 'requested', correctAction: 'call' });
+    expect(foldQuestion.answer).toBe('fold');
+    expect(foldQuestion.riverPriceResult).toMatchObject({ requestedBetChips: foldSize, acceptedBetChips: foldSize, priceSource: 'requested', correctAction: 'fold' });
+    expect(callQuestion.prompt).toContain(`${String(callSize)}-chip river bet`);
+    expect(foldQuestion.prompt).toContain(`${String(foldSize)}-chip river bet`);
+
+    const rejected = followUpQuestion(facts, choice.id, scenario.recordedBetChips);
+    const fallback = followUpQuestion(facts, choice.id);
+    if (rejected === null || fallback === null) throw new Error('a legacy or rejected response did not reach fallback');
+    expect(rejected.riverPriceResult).toMatchObject({
+      requestedBetChips: scenario.recordedBetChips,
+      acceptedBetChips: scenario.defaultBetChips,
+      priceSource: 'fallback',
+    });
+    expect(rejected.prompt).toBe(fallback.prompt);
+    expect(rejected.answer).toBe(fallback.answer);
+    expect(rejected.explanation).toBe(fallback.explanation);
+    expect(rejected.riverPriceResult?.acceptedBetChips).toBe(fallback.riverPriceResult?.acceptedBetChips);
+
+    const reloaded = buildHandFacts(hand.record, { kind: 'imported', iterations: 2_000 });
+    expect(followUpQuestion(reloaded, choice.id, callSize)).toEqual(callQuestion);
+    expect(followUpQuestion(reloaded, choice.id, foldSize)).toEqual(foldQuestion);
+
+    const smallFacts = {
+      ...facts,
+      decisions: facts.decisions.map((entry) => entry.step === choice.step
+        ? { ...entry, riverPriceExercise: { ...scenario, alternativeBetCount: 7 } }
+        : entry),
+    };
+    expect(riverPriceGenerationBounds(smallFacts)).toBeNull();
+    expect(followUpQuestion(smallFacts, choice.id)?.riverPriceResult?.priceSource).toBe('fallback');
   });
 
   it('offers independent, answerable follow-ups without revealing the call price in their context', () => {

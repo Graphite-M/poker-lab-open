@@ -56,14 +56,14 @@ describe('the app authors the lesson and Gemini selects the practice focus', () 
   });
 
   it('rejects legacy free prose that tries to reverse this lesson', async () => {
-    const answer = await explainHand(acesFacts, env(legacyReply('You only called. Fold weak hands to raises in your next hands.')));
+    const answer = await explainHand(acesFacts, env(legacyReply('You only called. Fold weak hands to raises in your next hands.')), { consented: true });
     expect(answer.source).toBe('offline');
     expect(answer.offlineCause).toBe('rejected');
     expect(answer.content.tip).toBe('Against a raise, re-raise with a pair of aces instead of just calling.');
   });
 
   it('accepts a valid question ID while keeping the authored lesson unchanged', async () => {
-    const answer = await explainHand(acesFacts, env(reply()));
+    const answer = await explainHand(acesFacts, env(reply()), { consented: true });
     expect(answer.source).toBe('in_cloud');
     expect(answer.content.tip).toBe('Against a raise, re-raise with a pair of aces instead of just calling.');
   });

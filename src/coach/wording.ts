@@ -21,6 +21,7 @@ export interface CoachText {
   tip: string;
   /** A model-selected follow-up question, rendered and scored from the facts by the app. */
   questionId: string | null;
+  betChips?: number;
 }
 
 const STREET_PLACE: Record<Street, string> = {

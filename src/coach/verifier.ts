@@ -39,6 +39,7 @@ export type ProblemKind =
   | 'length'
   | 'literal'
   | 'advice'
+  | 'betPrice'
   | 'practice'
   | 'count'
   | 'question';
@@ -845,6 +846,10 @@ export function checkPlanBindings(field: string, bindings: PlanBindings): Verifi
 export interface ReplyShape {
   /** Field names that must hold non-empty strings, with their longest allowed length. */
   fields: Readonly<Record<string, number>>;
+  /** Field names that must hold finite JSON integers; the caller checks them against local facts. */
+  integerFields?: readonly string[];
+  /** Reject undeclared keys for structured tasks whose answer must have a fixed shape. */
+  exactFields?: boolean;
   /** Fields that are cut back instead of rejected when too long; each gets the reply's text and returns the text to check. */
   shorten?: Readonly<Record<string, (value: string) => string>>;
 }
@@ -864,6 +869,11 @@ export function readReply(
     return { ok: false, problem: { kind: 'shape', found: 'reply is not an object' } };
   }
   const record = parsed as Record<string, unknown>;
+  if (shape.exactFields === true) {
+    const expected = new Set([...Object.keys(shape.fields), ...(shape.integerFields ?? [])]);
+    const unexpected = Object.keys(record).find((name) => !expected.has(name));
+    if (unexpected !== undefined) return { ok: false, problem: { kind: 'shape', found: `unexpected field ${unexpected}` } };
+  }
   const values: Record<string, string> = {};
   const shortened: string[] = [];
   for (const [name, limit] of Object.entries(shape.fields)) {
@@ -876,6 +886,13 @@ export function readReply(
     if (text.length > limit) return { ok: false, problem: { kind: 'shape', found: `${name} too long` } };
     if (text !== whole) shortened.push(name);
     values[name] = text;
+  }
+  for (const name of shape.integerFields ?? []) {
+    const value = record[name];
+    if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
+      return { ok: false, problem: { kind: 'betPrice', found: `${name} was missing or was not a whole number` } };
+    }
+    values[name] = String(value);
   }
   return { ok: true, values, shortened };
 }
@@ -913,6 +930,8 @@ export function describeProblem(problem: VerificationProblem): string {
       return `the take contained "${problem.found}"; a take holds no numbers or cards of its own`;
     case 'advice':
       return `the AI's advice ("${problem.found}") does not match what the plan does there`;
+    case 'betPrice':
+      return 'the proposed bet could not be verified';
     case 'practice':
       return `the study plan gave a Practice score the app does not have ("${problem.found}")`;
     case 'count':

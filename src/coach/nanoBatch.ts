@@ -4,6 +4,7 @@ import { readHandFile } from '../analysis/importHands';
 import { syntheticDemoHistory } from '../analysis/demoHistory';
 import type { VerificationProblem } from './verifier';
 import type { LearningQuestionKind, LearningQuestionView } from './learning';
+import type { RiverPriceScenario } from './riverPrice';
 
 export interface NanoBatchCase {
   id: string;
@@ -83,6 +84,7 @@ export interface NanoBatchQuestion {
   options: readonly { value: string; label: string }[];
   answer: string;
   explanation: string;
+  riverPriceResult?: NonNullable<LearningQuestionView['riverPriceResult']>;
 }
 
 export interface NanoBatchRow {
@@ -98,6 +100,8 @@ export interface NanoBatchRow {
   answerLatencyMs: number;
   calls: NanoBatchModelCall[];
   verification: { passed: boolean; problems: readonly VerificationProblem[] } | null;
+  /** The local scenario facts needed to independently check a synthetic river-price proposal. */
+  riverPriceScenario: { step: number; exercise: RiverPriceScenario } | null;
   offlineCause: string | null;
   fallbackReason: string | null;
   shown: { source: string; headline: string; explanation: string; tip: string; questionId: string | null };
@@ -178,6 +182,7 @@ export function toBatchQuestion(question: LearningQuestionView | null): NanoBatc
     options: question.options.map(({ value, label }) => ({ value, label })),
     answer: question.answer,
     explanation: question.explanation,
+    ...(question.riverPriceResult === undefined ? {} : { riverPriceResult: { ...question.riverPriceResult } }),
   };
 }
 

@@ -2,10 +2,12 @@
  * Where each coach task may run, decided before any call is made.
  *
  * The policy comes from Firebase Remote Config (keys prefixed `poker_`); a missing, offline or malformed template falls back to
- * the defaults below. Two rules are fixed in code and cannot be loosened remotely:
+ * the defaults below. These rules are fixed in code and cannot be loosened remotely:
+ * - a finished table hand is read locally first; its focus context goes to the cloud only after the
+ *   player reviews the exact details and taps to send them;
  * - an imported hand history (your real hands, with real people at the table) is explained only on
- *   this device by Gemini Nano; only when the player taps to send it does that one hand's anonymous
- *   focus context go to the cloud;
+ *   this device by Gemini Nano; one hand's focus context goes to the cloud only after the player
+ *   reviews the exact details and taps to send them;
  * - the session review (totals only) goes to the cloud only after the player clicks for it.
  */
 
@@ -21,7 +23,7 @@ export interface CoachPolicy {
   enabled: boolean;
   /** How hands played against the table agents are explained. */
   tableHandMode: HybridMode;
-  /** Cloud model used when a hand explanation falls back to the cloud. */
+  /** Cloud model used for a hand only after the player taps to share its reviewed focus. */
   handCloudModel: string;
   /** How the session review runs once the player asked for it. */
   reviewMode: HybridMode;
@@ -36,8 +38,7 @@ export const DEFAULT_COACH_POLICY: CoachPolicy = {
   tableHandMode: 'prefer_on_device',
   handCloudModel: 'gemini-3.5-flash-lite',
   reviewMode: 'only_in_cloud',
-  // gemini-3.8-flash was the first choice; in both live runs on 25 Nov it gave no usable answer (no reply in
-  // 3 minutes, then "high demand" after 13 s), while gemini-3.5-flash-lite answered in 1.3 s.
+  // This model is on the cloud allowlist and supports the structured JSON used by session reviews.
   reviewCloudModel: 'gemini-3.5-flash-lite',
   reviewMinHands: 10,
   source: 'defaults',
@@ -148,6 +149,20 @@ export function resolveRoute(input: RouteInput): Route {
     return mode === null ? { kind: 'offline', reason: 'offline' } : { kind: 'model', mode, cloudModel: policy.reviewCloudModel };
   }
 
-  const mode = input.online ? policy.tableHandMode : withoutNetwork(policy.tableHandMode);
-  return mode === null ? { kind: 'offline', reason: 'offline' } : { kind: 'model', mode, cloudModel: policy.handCloudModel };
+  if (task === 'tableHand') {
+    const mode = input.online ? policy.tableHandMode : withoutNetwork(policy.tableHandMode);
+    if (mode === null) return { kind: 'offline', reason: 'offline' };
+    if (mode === 'only_on_device') return { kind: 'model', mode: 'only_on_device', cloudModel: policy.handCloudModel };
+    if (!input.consented) {
+      if (deviceIsAllowed(mode)) return { kind: 'model', mode: 'only_on_device', cloudModel: policy.handCloudModel };
+      return { kind: 'offline', reason: 'needsConsent' };
+    }
+    // A tap on the cloud offer authorizes this one call and sends it directly to the cloud.
+    return input.online
+      ? { kind: 'model', mode: 'only_in_cloud', cloudModel: policy.handCloudModel }
+      : { kind: 'offline', reason: 'offline' };
+  }
+
+  const mode = input.online ? policy.reviewMode : withoutNetwork(policy.reviewMode);
+  return mode === null ? { kind: 'offline', reason: 'offline' } : { kind: 'model', mode, cloudModel: policy.reviewCloudModel };
 }

@@ -16,14 +16,18 @@ import { logCoachWarning } from './log';
 import { resolveRoute, type CoachPolicy, type CoachTask, type HybridMode, type OfflineReason } from './policy';
 import {
   DEVICE_HAND_SYSTEM_INSTRUCTION,
+  DEVICE_HAND_RIVER_PRICE_SYSTEM_INSTRUCTION,
   HAND_SYSTEM_INSTRUCTION,
+  HAND_RIVER_PRICE_SYSTEM_INSTRUCTION,
   REVIEW_REPLY,
   REVIEW_SYSTEM_INSTRUCTION,
   deviceHandPrompt,
   handReplyForQuestionIds,
+  handReplyForRiverPrice,
   handPrompt,
   reviewPrompt,
   type ReplyFormat,
+  type RiverPricePromptBounds,
 } from './prompts';
 import { busyRetryDelayMs, minimumRetrySliceMs, pickExtraCloudModel } from './retryPolicy';
 import { aggregateLines, offlineStudyPlan, type SessionAggregate, type StudyPlan } from './sessionReview';
@@ -31,7 +35,7 @@ import { checkHandReply, checkPlanReply } from './replyChecks';
 import { describeProblem, readReply, type VerificationResult } from './verifier';
 import { DRILL_NAME } from '../text/en';
 import { offlineCoachText, type CoachText } from './wording';
-import { deviceLearningChoiceLines, firstActionQuestion, learningChoiceLines, learningQuestionChoices, questionSelectionContext } from './learning';
+import { deviceLearningChoiceLines, firstActionQuestion, learningChoiceLines, learningQuestionChoices, questionSelectionContext, riverPriceGenerationBounds } from './learning';
 
 /**
  * The hybrid coach. It never imports Firebase: the Firebase AI Logic call arrives as a
@@ -284,8 +288,9 @@ interface Attempt {
 /**
  * Runs one answer through the model chain, all within the answer's deadline (`answerDeadlines`):
  * the routed call (Gemini Nano first in a device-preferring mode, in its shorter wording); after a Gemini Nano failure, the
- * routed cloud model; a busy cloud model again after a short wait; one other allowed cloud model when the routed one stayed busy
- * or ran out of quota; then the rule-book coach. Access and App Check refusals stop the chain. A player may choose a fresh
+ * routed cloud model only when the task policy and player's consent allow it; a busy cloud model again after a short wait;
+ * one other allowed cloud model when the routed one stayed busy or ran out of quota; then the rule-book coach.
+ * Access and App Check refusals stop the chain. A player may choose a fresh
  * request from the answer screen. A reply that fails the verifier is never shown and is not asked again.
  */
 async function runTask<Content>(spec: TaskSpec<Content>, env: CoachEnvironment, signal?: AbortSignal): Promise<CoachAnswer<Content>> {
@@ -446,7 +451,11 @@ async function runTask<Content>(spec: TaskSpec<Content>, env: CoachEnvironment, 
       const earlier = foldRepeatedNotes(notes).join(' ');
       // The model that really answered, as the SDK reports it, so a rejection says whose answer it was.
       const label = reply.source === 'in_cloud' ? current.cloudModel : 'Gemini Nano';
-      const parsed = readReply(reply.text, { fields: spec.format.limits });
+      const parsed = readReply(reply.text, {
+        fields: spec.format.limits,
+        integerFields: spec.format.integerFields,
+        exactFields: spec.format.exactFields,
+      });
       if (!parsed.ok) {
         return offline('rejected', `${earlier} ${label}'s answer was rejected: ${describeProblem(parsed.problem)}.`.trim(), {
           passed: false,
@@ -543,7 +552,7 @@ export interface ExplainOptions {
 
 /**
  * Explains one finished hand: Gemini Nano first, checked against the facts, the rule-book coach otherwise.
- * An imported hand stays on the device unless `consented`.
+ * A table or imported hand stays on the device unless `consented`.
  */
 export function explainHand(
   facts: HandFacts,
@@ -554,8 +563,11 @@ export function explainHand(
   const initialQuestion = firstActionQuestion(facts);
   const followUpQuestions = learningQuestionChoices(facts);
   if (followUpQuestions.length === 0) return Promise.resolve(ruleBookAnswer(offlineCoachText(facts), null));
+  const riverPriceBounds: RiverPricePromptBounds | null = riverPriceGenerationBounds(facts);
   const lines = questionSelectionContext(facts);
-  const followUpQuestionIds = followUpQuestions.map((choice) => choice.id);
+  const followUpQuestionIds = riverPriceBounds === null
+    ? followUpQuestions.map((choice) => choice.id)
+    : [riverPriceBounds.questionId];
   const followUpChoices = learningChoiceLines(facts);
   const deviceChoices = deviceLearningChoiceLines(facts);
   return runTask(
@@ -571,16 +583,22 @@ export function explainHand(
       retryCloud: options.retryCloud === true,
       routine: options.asked !== true && options.consented !== true && isRoutineHand(facts),
       lines,
-      systemInstruction: HAND_SYSTEM_INSTRUCTION,
-      prompt: handPrompt(lines, initialQuestion?.id ?? '', followUpChoices),
+      systemInstruction: riverPriceBounds === null ? HAND_SYSTEM_INSTRUCTION : HAND_RIVER_PRICE_SYSTEM_INSTRUCTION,
+      prompt: handPrompt(lines, initialQuestion?.id ?? '', followUpChoices, riverPriceBounds),
       device: {
-        systemInstruction: DEVICE_HAND_SYSTEM_INSTRUCTION,
-        prompt: deviceHandPrompt(lines, initialQuestion?.id ?? '', deviceChoices),
+        systemInstruction: riverPriceBounds === null ? DEVICE_HAND_SYSTEM_INSTRUCTION : DEVICE_HAND_RIVER_PRICE_SYSTEM_INSTRUCTION,
+        prompt: deviceHandPrompt(lines, initialQuestion?.id ?? '', deviceChoices, riverPriceBounds),
         lines,
       },
-      format: handReplyForQuestionIds(followUpQuestionIds),
+      format: riverPriceBounds === null
+        ? handReplyForQuestionIds(followUpQuestionIds)
+        : handReplyForRiverPrice(riverPriceBounds.questionId),
       offline: offlineCoachText(facts),
-      fromValues: (values) => ({ ...offlineCoachText(facts), questionId: values.questionId ?? null }),
+      fromValues: (values) => ({
+        ...offlineCoachText(facts),
+        questionId: values.questionId ?? null,
+        ...(riverPriceBounds === null ? {} : { betChips: Number(values.betChips) }),
+      }),
       check: (content) => checkHandReply(content, facts),
     },
     env,
@@ -588,7 +606,7 @@ export function explainHand(
   );
 }
 
-/** Turns the anonymous session totals into a study plan. Sent to the cloud only with `consented`. */
+/** Turns session totals into a study plan. Sent to the cloud only with `consented`. */
 export function reviewSession(
   aggregate: SessionAggregate,
   env: CoachEnvironment,

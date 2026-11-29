@@ -7,8 +7,9 @@ const route = (changes: Partial<RouteInput>): ReturnType<typeof resolveRoute> =>
 const withPolicy = (changes: Partial<CoachPolicy>): CoachPolicy => ({ ...DEFAULT_COACH_POLICY, ...changes });
 
 describe('resolveRoute', () => {
-  it('explains table hands on the device first, with the cloud hand model as fallback', () => {
-    expect(route({})).toEqual({ kind: 'model', mode: 'prefer_on_device', cloudModel: 'gemini-3.5-flash-lite' });
+  it('keeps table hands on Gemini Nano until the player chooses to send the focus to the cloud', () => {
+    expect(route({})).toEqual({ kind: 'model', mode: 'only_on_device', cloudModel: 'gemini-3.5-flash-lite' });
+    expect(route({ consented: true })).toEqual({ kind: 'model', mode: 'only_in_cloud', cloudModel: 'gemini-3.5-flash-lite' });
   });
 
   it('keeps table hands on the device without a network', () => {
@@ -55,6 +56,21 @@ describe('resolveRoute', () => {
     expect(route({ policy: withPolicy({ tableHandMode: 'only_in_cloud' }), online: false })).toEqual({
       kind: 'offline',
       reason: 'offline',
+    });
+  });
+
+  it('requires the exact hand consent when a normal table is configured for cloud-only inference', () => {
+    const cloudOnly = withPolicy({ tableHandMode: 'only_in_cloud' });
+    expect(route({ policy: cloudOnly })).toEqual({ kind: 'offline', reason: 'needsConsent' });
+    expect(route({ policy: cloudOnly, consented: true })).toEqual({
+      kind: 'model',
+      mode: 'only_in_cloud',
+      cloudModel: 'gemini-3.5-flash-lite',
+    });
+    expect(route({ policy: withPolicy({ tableHandMode: 'only_on_device' }), consented: true })).toEqual({
+      kind: 'model',
+      mode: 'only_on_device',
+      cloudModel: 'gemini-3.5-flash-lite',
     });
   });
 

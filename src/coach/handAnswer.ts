@@ -2,7 +2,8 @@ import { handFactsHash, recheckHandAnswer, type HandAnswerCache } from './answer
 import { explainHand, ruleBookAnswer, type CoachAnswer, type CoachEnvironment } from './coach';
 import type { AgentReadFact, DecisionFact, HandFacts } from './facts';
 import { lessonDecision, offlineCoachText, type CoachText } from './wording';
-import { defaultFollowUpQuestion, firstActionQuestion, followUpQuestion, learningChoiceLines, questionSelectionContext, type LearningQuestionView } from './learning';
+import { defaultFollowUpQuestion, firstActionQuestion, followUpQuestion, learningChoiceLines, questionSelectionContext, riverPriceGenerationBounds, type LearningQuestionView } from './learning';
+import { riverPriceTask } from './prompts';
 
 /**
  * One hand's explanation, start to end: a saved answer for the same facts first, then the coach
@@ -21,7 +22,7 @@ export interface HandAnswerInput {
    * hand (null: none at the time), or undefined when nothing was saved.
    */
   build: (savedRead: AgentReadFact | null | undefined) => HandFacts;
-  /** The player tapped to send this imported hand's focus context to the cloud. */
+  /** The player tapped to send this hand's focus context to the cloud. */
   consented: boolean;
   /** The player tapped "Explain this hand" on a routine hand. */
   asked: boolean;
@@ -60,22 +61,43 @@ function focusOf(facts: HandFacts): DecisionFact | null {
   return lessonDecision(facts) ?? facts.decisions.at(-1) ?? null;
 }
 
-/** Every hand-dependent part of the cloud prompt, shown before an imported hand leaves the device. */
+/** Every hand-dependent part of the cloud prompt, shown before a hand leaves the device. */
 export function sendSummaryPreview(facts: HandFacts): string[] {
   const firstId = firstActionQuestion(facts)?.id ?? '';
-  return [...questionSelectionContext(facts), `First check ID: ${firstId}`, ...learningChoiceLines(facts)];
+  const riverPrice = riverPriceGenerationBounds(facts);
+  if (riverPrice !== null) {
+    return [...questionSelectionContext(facts), ...riverPriceTask(riverPrice)];
+  }
+  return [
+    ...questionSelectionContext(facts),
+    `First check ID: ${firstId}`,
+    ...learningChoiceLines(facts),
+  ];
 }
 
-function offerFor(answer: CoachAnswer<CoachText>, facts: HandFacts, consented: boolean): CoachOffer | null {
+function maySendFocusToCloud(facts: HandFacts, environment: CoachEnvironment | null): boolean {
+  if (
+    environment === null || environment.port === null || environment.cloudReady === false ||
+    !environment.policy.enabled || !environment.online()
+  ) return false;
+  return facts.kind === 'imported' || environment.policy.tableHandMode !== 'only_on_device';
+}
+
+function offerFor(
+  answer: CoachAnswer<CoachText>,
+  facts: HandFacts,
+  consented: boolean,
+  cloudShareAvailable: boolean,
+): CoachOffer | null {
   if (answer.cloudRetryAvailable) {
-    // Real hand histories still need a fresh, explicit choice before the same focus details leave the device again.
-    if (facts.kind === 'imported' && !consented) return null;
+    // Every hand's focus needs a fresh, explicit choice before it may leave the device again.
+    if (!consented) return null;
     return { kind: 'retryCloud', lines: sendSummaryPreview(facts) };
   }
   if (answer.offlineCause === 'routine') return { kind: 'explain' };
-  // Before the tap only Gemini Nano may read an imported hand: when it is missing or its focus was rejected, the player may send its focus context.
-  if (facts.kind !== 'imported' || consented) return null;
-  if (answer.offlineCause !== 'deviceMissing' && answer.offlineCause !== 'rejected') return null;
+  // Gemini Nano or the rule-book coach answered first. The player may review this exact focus context before one cloud call.
+  if (consented || !cloudShareAvailable) return null;
+  if (answer.offlineCause !== 'deviceMissing' && answer.offlineCause !== 'rejected' && answer.offlineCause !== 'needsConsent') return null;
   return { kind: 'sendSummary', lines: sendSummaryPreview(facts) };
 }
 
@@ -85,7 +107,11 @@ export async function answerHand(input: HandAnswerInput, deps: HandAnswerDeps, s
   signal?.throwIfAborted();
   const factsHash = handFactsHash(facts);
   if (saved !== null && saved.factsHash === factsHash && recheckHandAnswer(saved.answer, facts).passed) {
-    const content: CoachText = { ...offlineCoachText(facts), questionId: saved.answer.content.questionId };
+    const content: CoachText = {
+      ...offlineCoachText(facts),
+      questionId: saved.answer.content.questionId,
+      ...(saved.answer.content.betChips === undefined ? {} : { betChips: saved.answer.content.betChips }),
+    };
     const firstCheck = firstActionQuestion(facts);
     return {
       answer: { ...saved.answer, content, savedAt: saved.savedAt },
@@ -93,7 +119,7 @@ export async function answerHand(input: HandAnswerInput, deps: HandAnswerDeps, s
       focus: focusOf(facts),
       kind: facts.kind,
       firstCheck,
-      followUp: followUpQuestion(facts, content.questionId) ?? defaultFollowUpQuestion(facts),
+      followUp: followUpQuestion(facts, content.questionId, content.betChips) ?? defaultFollowUpQuestion(facts),
     };
   }
   deps.onDraft?.({
@@ -104,9 +130,10 @@ export async function answerHand(input: HandAnswerInput, deps: HandAnswerDeps, s
     followUp: defaultFollowUpQuestion(facts),
   });
   let answer: CoachAnswer<CoachText>;
+  let environment: CoachEnvironment | null = null;
   try {
-    const env = await deps.environment();
-    answer = await explainHand(facts, env, { consented: input.consented, asked: input.asked, retryCloud: input.retryCloud }, signal);
+    environment = await deps.environment();
+    answer = await explainHand(facts, environment, { consented: input.consented, asked: input.asked, retryCloud: input.retryCloud }, signal);
   } catch (error) {
     // Leaving the hand stops here; any other failure around the models still gets the rule-book coach.
     if (signal?.aborted === true) throw error;
@@ -117,10 +144,10 @@ export async function answerHand(input: HandAnswerInput, deps: HandAnswerDeps, s
   }
   return {
     answer,
-    offer: offerFor(answer, facts, input.consented),
+    offer: offerFor(answer, facts, input.consented, maySendFocusToCloud(facts, environment)),
     focus: focusOf(facts),
     kind: facts.kind,
     firstCheck: firstActionQuestion(facts),
-    followUp: followUpQuestion(facts, answer.content.questionId) ?? defaultFollowUpQuestion(facts),
+    followUp: followUpQuestion(facts, answer.content.questionId, answer.content.betChips) ?? defaultFollowUpQuestion(facts),
   };
 }

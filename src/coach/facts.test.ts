@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { recordHand } from '../game/record';
 import { call, check, fold, play, raiseTo, stackedDeck, table } from '../game/testSupport';
 import { buildHandFacts, seedFrom, toChips } from './facts';
-import { riverBreakEvenCallAmountChips, riverCallValueChips } from './riverPrice';
+import { evaluateRiverPriceBet, riverBreakEvenCallAmountChips, riverCallValueChips } from './riverPrice';
 import { sampleTableHand } from './sampleHand';
 import { deviceFactLines, factLines } from './wording';
 
@@ -170,10 +170,16 @@ describe('river price counterfactual', () => {
     const exercise = river.riverPriceExercise;
     const potBeforeBet = river.potChips - river.toCallChips;
     expect(exercise.breakEvenCallChips).toBe(riverBreakEvenCallAmountChips(potBeforeBet, river.winChancePct));
-    expect(exercise.testBetChips).toBeGreaterThan(10);
-    expect(exercise.testBetChips).toBeLessThan(river.toCallChips);
-    expect(exercise.callValueChips).toBeCloseTo(riverCallValueChips(potBeforeBet, exercise.testBetChips, river.winChancePct));
-    expect(exercise.correctAction).toBe(exercise.callValueChips > 0 ? 'call' : 'fold');
+    expect(exercise.defaultBetChips).toBeGreaterThan(exercise.minBetChips);
+    expect(exercise.defaultBetChips).toBeLessThan(exercise.maxBetChips);
+    expect(exercise.defaultBetChips).not.toBe(exercise.recordedBetChips);
+    const fallback = evaluateRiverPriceBet(exercise, exercise.defaultBetChips);
+    expect(fallback).not.toBeNull();
+    if (fallback === null) throw new Error('the deterministic default price was not valid');
+    expect(fallback.callValueChips).toBeCloseTo(riverCallValueChips(potBeforeBet, fallback.betChips, river.winChancePct));
+    expect(fallback.correctAction).toBe(fallback.callValueChips > 0 ? 'call' : 'fold');
+    expect(exercise.callRanges.length).toBeGreaterThan(0);
+    expect(exercise.foldRanges.length).toBeGreaterThan(0);
   });
 
   it('withholds the exercise from a multiway river, an all-in bet and a river raise after hero invested', () => {
