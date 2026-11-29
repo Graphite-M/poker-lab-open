@@ -17,6 +17,10 @@ Apache 2.0 covers the application, the three Open implementations and their sour
 
 Use Node.js and pnpm as described in the README. From a clean checkout, run `pnpm build`, then `node scripts/verify-demo.mjs`. The verifier fetches the demo homepage and every file in the local build and compares their SHA-256 hashes. Use the same release that is deployed and the lockfile. On localhost you can play the same game with the same exercises. The host and browser profile determine which Gemini routes are available.
 
+For release 1.1.0 on November 29, 2026, an anonymous clone of commit `3421303` passed 693 tests. All 19 compiled files and the homepage matched the public game. The 503,241-byte ZIP downloaded without a GitHub account and contained the same 19 files plus **PLAY.md**. [Release file hashes and ZIP checksum](verification/release-1.1.0.json)
+
+Using Chrome Dev 160.0.8171.0, we selected each of the three Open agents on both copies, dealt the same cards and completed the same action. The local and hosted dialogs kept keyboard focus inside Table Seats and Style Twins and restored focus on close. At widths of 320, 390 and 1440 px the tested legal actions were visible and a tap in each button’s center targeted its label. [Paired game and keyboard checks](verification/table-replay-1.1.0.json)
+
 For release 1.0.1 on November 28, 2026, a fresh GitHub clone built all 19 release files with identical SHA-256 hashes to the public demo, including the home page, JavaScript, styles, fonts, exercises and license files. The prebuilt ZIP downloaded without a GitHub login and contained the same 19 files plus **PLAY.md**. [File hashes and ZIP digest](verification/release-1.0.1.json) · [Fixed-deal agent check](verification/agent-check.json)
 
 In Chrome Dev, each Open agent was selected once on the local build and once on the public site. On the next hand, both copies displayed the same active agent at the five seats, dealt the same cards, offered the same legal actions to the player and finished the hand after the same fold. [Three paired replays](verification/table-replay-1.0.1.json)

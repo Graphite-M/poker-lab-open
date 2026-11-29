@@ -1,0 +1,60 @@
+{
+  "sourceSHA256": "75d9b99291c24fbd522e454bd1030c5853877ef6d72c459a91a8901b030d4253",
+  "callbackEnabled": true,
+  "fields": {
+    "table": {
+      "matchedSessionArms": 160,
+      "handsPerArm": 12000,
+      "actualHandExecutions": 48000,
+      "policies": {
+        "fixed-solid": {
+          "meanBbPer100": 40.102500000000006,
+          "decisionP50Us": 0.08400000024266774,
+          "decisionP95Us": 18.875000000207365
+        },
+        "r14-open": {
+          "meanBbPer100": 49.255,
+          "decisionP50Us": 0.12500000002546585,
+          "decisionP95Us": 19.20800000016243
+        },
+        "r15-open": {
+          "meanBbPer100": 50.02333333333334,
+          "decisionP50Us": 0.12500000002546585,
+          "decisionP95Us": 19.167000000152257
+        },
+        "r16-open": {
+          "meanBbPer100": 48.909166666666664,
+          "decisionP50Us": 0.12500000002546585,
+          "decisionP95Us": 19.166000000041095
+        }
+      }
+    },
+    "challenge": {
+      "matchedSessionArms": 128,
+      "handsPerArm": 19200,
+      "actualHandExecutions": 76800,
+      "policies": {
+        "fixed-solid": {
+          "meanBbPer100": 92.09895833333331,
+          "decisionP50Us": 0.1250000004802132,
+          "decisionP95Us": 19.00000000023283
+        },
+        "r14-open": {
+          "meanBbPer100": 102.15729166666668,
+          "decisionP50Us": 0.1250000004802132,
+          "decisionP95Us": 19.416000000092026
+        },
+        "r15-open": {
+          "meanBbPer100": 102.93489583333331,
+          "decisionP50Us": 0.1250000004802132,
+          "decisionP95Us": 19.457999999758613
+        },
+        "r16-open": {
+          "meanBbPer100": 103.72187500000004,
+          "decisionP50Us": 0.1250000004802132,
+          "decisionP95Us": 19.37499999985448
+        }
+      }
+    }
+  }
+}

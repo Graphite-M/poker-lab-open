@@ -2,6 +2,10 @@
 
 On November 29, 2026, three Open agents and the fixed Solid strategy played the same deals in two separately registered fields. All used 100-big-blind stacks, 5/10 blinds and a rotating dealer. Each learning agent started every session with empty memory and could observe the public responses of the player in seat one. The tested strategy always occupied seat two.
 
+The runs use the decision code frozen from [v1.0.1](https://github.com/Graphite-M/poker-lab-open/blob/5807d3dc435917b8eab30f532e5a0f0fbb239775/src/game/juryAgents.ts). Release 1.1.0 adds a second calculation to show the bet with empty memory after a hand. The timing below covers the frozen decision function on Apple M4 with Node 26.4.0. It excludes this extra display calculation and browser rendering.
+
+We then replayed all 124,800 hand executions with the [released 1.1.0 agent](https://github.com/Graphite-M/poker-lab-open/blob/3421303ec373965ed2e10ef843114d0ef1639579/src/game/juryAgents.ts) and the extra calculation enabled. All 288 session-and-strategy records matched on decks, winnings, decision counts, learning events and size-change counts. R16 Open’s p95 was 19.17 µs and 19.37 µs in the two fields. To repeat this check, run `node scripts/replay-release.mjs`. [Exact-release results and timings](verification/policy-replay-1.1.0.json)
+
 ## Table profiles
 
 40 sessions of 300 deals per strategy against the included table profiles.
@@ -27,6 +31,18 @@ On November 29, 2026, three Open agents and the fixed Solid strategy played the 
 | R16 Open | +103.72 | +11.62 [+6.52, +16.72] | 0.17 / 19.87 | 10 / 726 |
 
 [Per-session results and counters](verification/open-challenge-1.1.0.json)
+
+## What did the observations contribute?
+
+After the two main runs, we repeated every deal with each Open agent keeping its own initial response estimates throughout the session. Everything else stayed the same. The difference below is the change in seat winnings when the agent could learn from its opponent. The two-sided 95% intervals cover the three comparisons within each field.
+
+| Agent | Table profiles, learned minus frozen (bb/100) | Additional opponents, learned minus frozen (bb/100) |
+| --- | ---: | ---: |
+| R14 Open | +0.35 [−2.18, +2.87] | −1.89 [−6.34, +2.56] |
+| R15 Open | +0.02 [−0.90, +0.94] | −0.50 [−4.10, +3.10] |
+| R16 Open | 0.00 in every one of 40 sessions | −0.17 [−0.88, +0.53] |
+
+The gains over Solid were already present with the agents’ starting bet-sizing rules. R16’s observed responses changed winnings in 7 of 32 sessions in the additional field. Neither field established an extra gain from learning. In the table field, only 7 sessions each had a nonzero change for R14 and R15. Three R14 bootstrap resamples had zero estimated spread at a different center, which limits the precision of that interval. [Session differences and statistical checks](verification/open-memory-1.1.0.json) · [Replay with observations switched off](../scripts/open-ablation/README.md)
 
 ## How to read the results
 

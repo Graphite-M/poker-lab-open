@@ -10,6 +10,16 @@ Play a hand with practice chips or open **Stats → Load demo hands** and choose
 
 To check Nano, open the game with `?nano-check` and choose **Run five hands**. Each fictional hand gets a record with its response source and timing. **Download JSON** saves the results. Chrome's model availability depends on the computer and profile. [Chrome requirements](https://developer.chrome.com/docs/ai/get-started)
 
+## Verified in release 1.1.0
+
+On November 29, 2026, the public demo and a clean localhost copy served the same game. After a separate warm-up in Chrome Stable 158.0.8127.37, each tab went offline for the same five fictional hands. Both runs produced five fresh, verified device answers with zero network requests, zero cloud answers and zero rule-book fallbacks. Public model time was 1.861 s at the median and 1.876 s at p95. Local time was 1.851 s and 1.925 s. [Public device results](verification/nano-public-1.1.0.json) · [Local device results](verification/nano-localhost-1.1.0.json)
+
+On the public demo, Nano selected a different river bet size exercise on all three eligible hands. Local arithmetic favored calling 32 chips with King-eight, folding to 23 with Queen-four, and calling 60 with Jack-three, assuming the opponent range stayed fixed. On localhost, Nano selected that exercise for Jack-three. The samples establish which question the model chose and what the game displayed. Player learning was not measured. [Exercise and assumptions](RIVER_PRICE.md)
+
+In Chrome Dev 160.0.8171.0, a returning regular profile displayed a saved Jack-four lesson with zero model calls. A new regular profile and a fresh Incognito context each made zero calls before consent and one successful request to Gemini 3.5 Flash Lite after consent. All three runs used the same fictional hand. [Cloud and saved-response records](verification/hosted-cloud-1.1.0.json)
+
+In a separate browser test, a simulated authorization error showed the rule-book coach and a manual retry. The app made a second attempt only after the tester chose **Send hand details again**. Both attempts were intercepted locally. [Simulated error and retry](verification/coach-error-1.1.0.json)
+
 ## Verified in release 1.0.1
 
 On November 28, 2026, the Jack-four hand was opened in Chrome Dev 160.0.8171.0. On both the public site and a configured local checkout, zero model requests were sent before consent. Each sent one request to Gemini 3.5 Flash Lite after consent.

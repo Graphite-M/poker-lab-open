@@ -29,7 +29,7 @@ Each agent tracks your responses to its bets. The learned model helps choose the
 
 After a hand with a qualifying Open bet, the table shows how much the agent actually bet and what it would have bet with empty memory. Both amounts can be the same. For a repeatable check of its prediction, run `pnpm exec tsx scripts/agent-check.ts`. R16 Open’s estimated raise chance on a bet of 25 into 20 fell from 8.00% to 1.68% after 240 calls at that price.
 
-All three Open agents earned more chips than fixed Solid in two simulations on matched deals. R16 Open gained 8.81 big blinds per 100 hands in the first field and 11.62 in the second. Its observations changed the chosen opening bet in 0 of 260 and 10 of 726 opportunities, respectively. [All four strategies, uncertainty intervals and replay instructions](docs/AGENT_RESULTS.md)
+All three Open agents earned more chips than fixed Solid in two simulations on matched deals. R16 Open gained 8.81 big blinds per 100 hands in the first field and 11.62 in the second. Its observations changed the chosen opening bet in 0 of 260 and 10 of 726 opportunities, respectively. R16 retained its advantage over Solid with observations switched off. These trials did not establish an extra gain from adapting to the opponent. [All four strategies, uncertainty intervals and replay instructions](docs/AGENT_RESULTS.md)
 
 [Agent implementation](src/game/juryAgents.ts) · [Practice exercise generator](docs/SHOWDOWN_PRACTICE.md) · [River call exercise](docs/RIVER_PRICE.md)
 
