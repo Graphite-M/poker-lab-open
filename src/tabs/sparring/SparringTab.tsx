@@ -482,15 +482,29 @@ export function SparringTab(): ReactElement {
       </div>
 
       <div className="table-secondary-controls flex flex-wrap items-center gap-3">
-        <Segmented
-          label="Agent policy"
-          options={TABLE_AGENT_POLICY_OPTIONS}
-          value={table.pendingAgentPolicy ?? table.agentPolicy}
-          compact
-          onChange={(policy) => {
-            sparring.setAgentPolicy(policy);
-          }}
-        />
+        <div className="min-w-0 max-w-full">
+          <Segmented
+            label="Agent policy"
+            options={TABLE_AGENT_POLICY_OPTIONS}
+            value={table.pendingAgentPolicy ?? table.agentPolicy}
+            compact
+            onChange={(policy) => {
+              sparring.setAgentPolicy(policy);
+            }}
+          />
+          <details className="max-w-[300px] text-[13px] text-chalk-soft">
+            <summary className="w-fit cursor-pointer rounded px-1.5 py-2 font-semibold text-chalk">Compare agents</summary>
+            <dl className="grid gap-2 rounded-[9px] border border-hair bg-panel-2 px-3 py-2.5">
+              {TABLE_AGENT_POLICY_OPTIONS.map((option) => (
+                <div key={option.value}>
+                  <dt className="font-semibold text-chalk">{option.label}</dt>
+                  <dd>{option.description}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="my-2 px-1">All three Open agents use these predictions to size opening bets after the flop.</p>
+          </details>
+        </div>
         <Button
           aria-haspopup="dialog"
           aria-label="Agents and Style Twins"

@@ -52,11 +52,11 @@ const STACK_BIG_BLINDS = 100;
 export type Pace = 'slow' | 'fast';
 const AGENT_DELAY_MS: Record<Pace, number> = { slow: 750, fast: 220 };
 export type TableAgentPolicy = 'style' | OpenAgentVersion;
-export const TABLE_AGENT_POLICY_OPTIONS: readonly { value: TableAgentPolicy; label: string }[] = [
-  { value: 'style', label: 'Style' },
-  { value: 'r14', label: 'R14 Open' },
-  { value: 'r15', label: 'R15 Open' },
-  { value: 'r16', label: 'R16 Open' },
+export const TABLE_AGENT_POLICY_OPTIONS: readonly { value: TableAgentPolicy; label: string; description: string }[] = [
+  { value: 'style', label: 'Style', description: 'Each seat uses its assigned playing style. Adaptive lets the preset agents adjust to your play.' },
+  { value: 'r14', label: 'R14 Open', description: 'Counts how often you fold, call or raise. Your responses to similar bet sizes count most.' },
+  { value: 'r15', label: 'R15 Open', description: 'Trains a small neural network as you play. It uses the bet size and betting round to predict your response.' },
+  { value: 'r16', label: 'R16 Open', description: 'Starts with a default prediction. Once it has seen enough responses to similar bets, it gradually gives your pattern more weight.' },
 ];
 
 export type TablePhase = 'heroTurn' | 'agentTurn' | 'handFinished';

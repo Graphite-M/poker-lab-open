@@ -87,6 +87,7 @@ export interface SegmentedOption<Value extends string> {
   value: Value;
   label: string;
   icon?: ReactNode;
+  description?: string;
 }
 
 interface SegmentedProps<Value extends string> {
@@ -109,6 +110,7 @@ export function Segmented<Value extends string>({ label, options, value, onChang
             type="button"
             role="radio"
             aria-checked={chosen}
+            title={option.description}
             onClick={() => {
               onChange(option.value);
             }}
