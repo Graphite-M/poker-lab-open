@@ -1,6 +1,6 @@
 # Poker Lab
 
-Learn when a river call loses chips. Play six-handed hold’em against five local agents, review a completed hand with Gemini, and try the same decision with different cards. The game uses play chips and opens without a player account.
+Learn when a river call loses chips. Play hold’em against one to eight local agents, review a completed hand with Gemini, and try the same decision with different cards. The game uses play chips and opens without a player account.
 
 <a href="https://poker-lab-hackathon.web.app/"><img src="./docs/media/open-demo.svg" width="170" height="42" alt="Open live demo" /></a>
 <a href="./src/game/juryAgents.ts"><img src="./docs/media/browse-source.svg" width="164" height="42" alt="Browse source" /></a>
@@ -17,7 +17,7 @@ Learn when a river call loses chips. Play six-handed hold’em against five loca
 
 ## The three open agents
 
-Open **Play Table** and use the **Agent policy** selector to switch between **R14 Open**, **R15 Open** and **R16 Open**. A switch takes effect on the next hand. Keep the same selection to carry observations into the next hand.
+Open **Play Table**. **Players** counts everyone at the table, including you. The default is six. Choose two for heads-up play or up to nine for a full table. The new size takes effect on the next hand. **Agent policy** lets you switch between **R14 Open**, **R15 Open** and **R16 Open**. Keep the same policy to carry observations into the next hand. The published agent benchmarks use six players.
 
 Each agent tracks your responses to its bets. The learned model helps choose the size of a post-flop opening bet while you can still respond. The sizing calculation uses a one-opponent estimate, including on a six-seat table. Other decisions use the shared poker policy. Each agent acts using its own cards and public information. They share the local hold’em rules and evaluator. The **Open** names distinguish the competition agents from earlier research engines. No research performance scores are claimed for these agents.
 

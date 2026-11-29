@@ -16,7 +16,7 @@ import { Button, Chip, IconButton, PageTitle, Segmented, Sheet, Toggle } from '.
 import { TableSurface } from '../../ui/TableSurface';
 import { OpponentLineupModal } from './OpponentLineupModal';
 import { restoreFocusOnClose } from './modalFocus';
-import { isDemoTwin } from '../../storage/opponentStore';
+import { isDemoTwin, TABLE_SIZES } from '../../storage/opponentStore';
 import {
   BIG_BLIND,
   HERO_SEAT,
@@ -393,7 +393,7 @@ export function SparringTab(): ReactElement {
       event.key === 'Enter' &&
       table.phase === 'handFinished' &&
       !lineupOpen &&
-      !(event.target instanceof HTMLButtonElement)
+      !(event.target instanceof Element && event.target.closest('button, select, input, textarea, a, summary'))
     ) {
       sparring.nextHand();
     }
@@ -441,6 +441,20 @@ export function SparringTab(): ReactElement {
         }
         actions={
           <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-2 text-sm font-semibold text-chalk-soft">
+              Players
+              <select
+                aria-label="Players at the table, including you"
+                className="field-select min-h-11 w-auto"
+                value={table.nextTableSize}
+                onChange={(event) => sparring.setTableSize(Number(event.target.value))}
+              >
+                {TABLE_SIZES.map((players) => <option key={players} value={players}>{players}</option>)}
+              </select>
+            </label>
+            {table.nextTableSize !== table.seats.length && (
+              <span role="status" className="text-sm text-chalk-soft">{table.nextTableSize} players next hand</span>
+            )}
             <Segmented
               label="Agent policy"
               options={TABLE_AGENT_POLICY_OPTIONS}

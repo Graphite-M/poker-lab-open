@@ -56,6 +56,15 @@ const signedPower = (value: number): number => Math.sign(value) * Math.abs(value
 /** Seat nameplate centers: Hero at the bottom, opponents clockwise around the table. */
 function seatSpot(seat: number, heroSeat: number, seats: number, layout: Layout): Point {
   const slot = (seat - heroSeat + seats) % seats;
+  if (seats >= 7 && layout === TALL) {
+    if (slot === 0) return { x: 50, y: 89 };
+    // On phones keep the centre clear for all five board cards. Seats keep their clockwise order.
+    const leftSeats = Math.ceil((seats - 1) / 2);
+    const onLeft = slot <= leftSeats;
+    const rows = onLeft ? leftSeats : seats - 1 - leftSeats;
+    const row = onLeft ? leftSeats - slot : slot - leftSeats - 1;
+    return { x: onLeft ? 13 : 87, y: 22 + (57 * row) / (rows - 1) };
+  }
   const angle = (2 * Math.PI * slot) / seats;
   return {
     x: layout.centre.x - layout.radius.x * signedPower(Math.sin(angle)),
@@ -305,7 +314,7 @@ export function TableSurface({ seats, heroSeat, board, pot, bigBlind, finished }
   }
 
   return (
-    <div className="relative mx-auto mt-4 aspect-[5/6] w-full max-w-[460px] sm:mt-4 sm:aspect-[5/3] sm:min-w-[min(580px,100%)] sm:max-w-[min(980px,calc((100dvh-285px)*5/3))]">
+    <div className={`relative mx-auto mt-4 aspect-[5/6] w-full max-w-[460px] sm:mt-4 sm:aspect-[5/3] sm:min-w-[min(580px,100%)] sm:max-w-[min(980px,calc((100dvh-285px)*5/3))] ${seats.length >= 7 ? 'large-lineup' : ''}`}>
       <TableArt width={1000} height={600} className="hidden sm:block" />
       <TableArt width={600} height={720} className="sm:hidden" />
 

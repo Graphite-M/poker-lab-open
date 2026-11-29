@@ -27,12 +27,16 @@ import { recordHand, type HandRecord } from '../../game/record';
 import { saveHands } from '../../storage/handStore';
 import {
   cloneSeatAgent,
+  DEFAULT_TABLE_SIZE,
   defaultSeatLineup,
   loadAdaptiveEnabled,
   loadSeatLineup,
-  OPPONENT_SEAT_COUNT,
+  loadTableSize,
+  MAX_OPPONENTS,
   saveAdaptiveEnabled,
   saveSeatLineup,
+  saveTableSize,
+  validTableSize,
   type SeatAgentConfig,
 } from '../../storage/opponentStore';
 import { AGENT_NAME } from '../../text/en';
@@ -61,6 +65,7 @@ export type SeatAgentInput = ClonedOpponentProfile | SeatAgentConfig | StyleId |
 
 export interface SparringSessionOptions {
   seatAgents?: readonly SeatAgentConfig[];
+  tableSize?: number;
   adaptiveEnabled?: boolean;
   persistSettings?: boolean;
   agentPolicy?: TableAgentPolicy;
@@ -116,6 +121,7 @@ export interface TableView {
   sessionNet: number;
   problem: string | null;
   seatAgents: readonly SeatAgentConfig[];
+  nextTableSize: number;
   agentPolicy: TableAgentPolicy;
   pendingAgentPolicy: TableAgentPolicy | null;
   agentResponses: number;
@@ -192,6 +198,8 @@ export class SparringSession {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private epoch = 0;
   private agentsState: SeatAgentConfig[];
+  private tableSize: number;
+  private nextTableSize: number;
   private adaptiveState: boolean;
   private policyState: TableAgentPolicy;
   private pendingPolicyState: TableAgentPolicy | null = null;
@@ -214,14 +222,16 @@ export class SparringSession {
     this.rng = rng;
     this.persist = persist;
     this.persistSettings = options.persistSettings ?? false;
-    this.agentsState =
-      options.seatAgents !== undefined && options.seatAgents.length === OPPONENT_SEAT_COUNT
-        ? options.seatAgents.map(cloneSeatAgent)
-        : defaultSeatLineup();
+    this.tableSize = validTableSize(options.tableSize) ? options.tableSize : DEFAULT_TABLE_SIZE;
+    this.nextTableSize = this.tableSize;
+    this.agentsState = defaultSeatLineup(MAX_OPPONENTS);
+    if (options.seatAgents && validTableSize(options.seatAgents.length + 1)) {
+      options.seatAgents.forEach((agent, index) => { this.agentsState[index] = cloneSeatAgent(agent); });
+    }
     this.adaptiveState = options.adaptiveEnabled ?? true;
     this.policyState = options.agentPolicy ?? 'r16';
     this.policyMemories = this.newPolicyMemories(this.policyState);
-    this.policyResponses = Array(OPPONENT_SEAT_COUNT).fill(0) as number[];
+    this.policyResponses = Array(MAX_OPPONENTS).fill(0) as number[];
     this.hand = this.deal();
     this.view = this.buildView();
   }
@@ -264,12 +274,19 @@ export class SparringSession {
     this.publish();
   }
 
+  setTableSize(players: number): void {
+    if (!validTableSize(players) || this.nextTableSize === players) return;
+    this.nextTableSize = players;
+    if (this.persistSettings) saveTableSize(players);
+    this.publish();
+  }
+
   /** Clears observations used by the selected open-agent policy. */
   resetAgentLearning(): void {
     this.cancelTimer();
     this.epoch += 1;
     this.policyMemories = this.newPolicyMemories(this.policyState);
-    this.policyResponses = Array(OPPONENT_SEAT_COUNT).fill(0) as number[];
+    this.policyResponses = Array(MAX_OPPONENTS).fill(0) as number[];
     this.policyDecisions = 0;
     this.handOpenAgentBet = null;
     this.publish();
@@ -300,10 +317,11 @@ export class SparringSession {
       this.policyState = this.pendingPolicyState;
       this.pendingPolicyState = null;
       this.policyMemories = this.newPolicyMemories(this.policyState);
-      this.policyResponses = Array(OPPONENT_SEAT_COUNT).fill(0) as number[];
+      this.policyResponses = Array(MAX_OPPONENTS).fill(0) as number[];
       this.policyDecisions = 0;
     }
-    this.button = (this.button + 1) % (this.agentsState.length + 1);
+    this.tableSize = this.nextTableSize;
+    this.button = (this.button + 1) % this.tableSize;
     this.handNumber += 1;
     this.review = [];
     this.finishedHand = null;
@@ -313,10 +331,10 @@ export class SparringSession {
     this.schedule();
   }
 
-  /** Seats a Style Twin or a preset agent into seat 1..5 and cancels any pending turn timer. */
+  /** Seats a Style Twin or a preset in an active opponent seat. */
   setSeatAgent(seatIdx: number, agent: SeatAgentInput): void {
-    if (!Number.isInteger(seatIdx) || seatIdx < 1 || seatIdx > this.agentsState.length) {
-      throw new Error(`Opponent seat must be between 1 and ${String(this.agentsState.length)}`);
+    if (!Number.isInteger(seatIdx) || seatIdx < 1 || seatIdx >= this.tableSize) {
+      throw new Error(`Opponent seat must be between 1 and ${String(this.tableSize - 1)}`);
     }
     this.cancelTimer();
     this.epoch += 1;
@@ -329,13 +347,13 @@ export class SparringSession {
     this.redealForLineupChange();
   }
 
-  /** Restores the default 5-seat preset AI table lineup and cancels any pending turn timer. */
+  /** Restores preset agents while keeping the selected size of the table. */
   resetLineup(): void {
     this.cancelTimer();
     this.epoch += 1;
-    this.agentsState = defaultSeatLineup();
+    this.agentsState = defaultSeatLineup(MAX_OPPONENTS);
     this.policyMemories = this.newPolicyMemories(this.policyState);
-    this.policyResponses = Array(OPPONENT_SEAT_COUNT).fill(0) as number[];
+    this.policyResponses = Array(MAX_OPPONENTS).fill(0) as number[];
     this.policyDecisions = 0;
     this.handOpenAgentBet = null;
     if (this.persistSettings) saveSeatLineup(this.agentsState);
@@ -363,7 +381,8 @@ export class SparringSession {
 
   private redealForLineupChange(): void {
     if (this.hand.finished) {
-      this.button = (this.button + 1) % (this.agentsState.length + 1);
+      this.tableSize = this.nextTableSize;
+      this.button = (this.button + 1) % this.tableSize;
       this.handNumber += 1;
     }
     this.review = [];
@@ -380,7 +399,7 @@ export class SparringSession {
     return new Hand({
       seats: [
         { name: 'You', stack },
-        ...this.agentsState.map((agent, index) => ({ name: this.playingSeatName(agent, index), stack })),
+        ...this.agentsState.slice(0, this.tableSize - 1).map((agent, index) => ({ name: this.playingSeatName(agent, index), stack })),
       ],
       button: this.button,
       smallBlind: SMALL_BLIND,
@@ -398,7 +417,7 @@ export class SparringSession {
 
   private newPolicyMemories(policy: TableAgentPolicy): OpenAgentMemory[] {
     if (policy === 'style') return [];
-    return Array.from({ length: OPPONENT_SEAT_COUNT }, () => createOpenAgentMemory(policy));
+    return Array.from({ length: MAX_OPPONENTS }, () => createOpenAgentMemory(policy));
   }
 
   private observePlayerResponse(action: PlayerAction, heroView: DecisionView, offerSeat: number): void {
@@ -565,10 +584,11 @@ export class SparringSession {
       sessionHands: this.sessionHands,
       sessionNet: this.sessionNet,
       problem: this.problem,
-      seatAgents: this.agentsState.map(cloneSeatAgent),
+      seatAgents: this.agentsState.slice(0, this.tableSize - 1).map(cloneSeatAgent),
+      nextTableSize: this.nextTableSize,
       agentPolicy: this.policyState,
       pendingAgentPolicy: this.pendingPolicyState,
-      agentResponses: this.policyResponses.reduce((sum, value) => sum + value, 0),
+      agentResponses: this.policyResponses.slice(0, this.tableSize - 1).reduce((sum, value) => sum + value, 0),
       agentPolicyDecisions: this.policyDecisions,
       adaptiveEnabled: this.adaptiveState,
       heroTendencies: { ...this.tendenciesState },
@@ -581,6 +601,7 @@ export class SparringSession {
 /** One table for the whole visit, so a hand survives switching to another section and back. */
 export const sparring = new SparringSession(sessionRng, (record) => saveHands([record]), {
   seatAgents: loadSeatLineup(),
+  tableSize: loadTableSize(),
   adaptiveEnabled: loadAdaptiveEnabled(),
   persistSettings: true,
 });

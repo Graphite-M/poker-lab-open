@@ -657,6 +657,30 @@ button[aria-disabled='true'] {
   opacity: 0.5;
 }
 
+.large-lineup {
+  container-type: inline-size;
+}
+
+.large-lineup .seat-pod {
+  width: clamp(75px, 14cqw, 110px);
+}
+
+@media (max-width: 639px) {
+  .large-lineup .seat-pod {
+    width: min(25cqw, 91px);
+    height: 36px;
+    padding-inline: 3px;
+  }
+  .large-lineup .pcard-sm {
+    --w: clamp(17px, 5.8cqw, 24px);
+    --h: calc(var(--w) * 1.4);
+  }
+  .large-lineup .pcard-md {
+    --w: min(8.1cqw, 37px);
+    --h: calc(var(--w) * 1.4);
+  }
+}
+
 .twin-pill {
   flex-shrink: 0;
   border-radius: 999px;

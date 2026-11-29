@@ -38,14 +38,6 @@ const TAB_OPTIONS: readonly { value: ModalTab; label: string }[] = [
   { value: 'clone', label: 'Build a Style Twin' },
 ];
 
-const SEAT_NUMBERS = [1, 2, 3, 4, 5] as const;
-type SeatNumber = (typeof SEAT_NUMBERS)[number];
-
-const SEAT_OPTIONS: readonly { value: `${SeatNumber}`; label: string }[] = SEAT_NUMBERS.map((seat) => ({
-  value: `${String(seat)}` as `${SeatNumber}`,
-  label: `Seat ${String(seat)}`,
-}));
-
 const FOCUSABLE_SELECTOR = [
   'a[href]',
   'area[href]',
@@ -87,9 +79,9 @@ function styleOf(config: SeatAgentConfig): string {
 }
 
 /** First seat still held by a preset agent, so new twins fill the table before replacing other twins. */
-function firstOpenSeat(agents: readonly SeatAgentConfig[]): SeatNumber {
+function firstOpenSeat(agents: readonly SeatAgentConfig[]): number {
   const index = agents.findIndex((agent) => agent.kind === 'preset');
-  return SEAT_NUMBERS[index >= 0 ? index : 0] ?? 1;
+  return index >= 0 ? index + 1 : 1;
 }
 
 interface StatBarProps {
@@ -124,7 +116,7 @@ function StatBar({ label, value, chances }: StatBarProps): ReactElement {
 interface OpponentCardProps {
   opponent: ClonedOpponentProfile;
   seatedAt: number | null;
-  targetSeat: SeatNumber;
+  targetSeat: number;
   onSeat: (opponent: ClonedOpponentProfile) => void;
   onRemove?: (opponent: ClonedOpponentProfile) => void;
 }
@@ -186,7 +178,8 @@ export function OpponentLineupModal({ table, onClose }: OpponentLineupModalProps
   const [saved, setSaved] = useState<ClonedOpponentProfile[]>(loadClonedOpponents);
   const [clone, setClone] = useState<CloneState>({ status: 'idle' });
   const [pasted, setPasted] = useState('');
-  const [targetSeat, setTargetSeat] = useState<SeatNumber>(() => firstOpenSeat(table.seatAgents));
+  const [requestedSeat, setTargetSeat] = useState(() => firstOpenSeat(table.seatAgents));
+  const targetSeat = Math.min(requestedSeat, table.seatAgents.length);
   const fileInput = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const runId = useRef(0);
@@ -267,7 +260,7 @@ export function OpponentLineupModal({ table, onClose }: OpponentLineupModalProps
     sparring.setSeatAgent(targetSeat, opponent);
     const lineup = sparring.seatAgents;
     const next = lineup.findIndex((agent, index) => index + 1 !== targetSeat && agent.kind === 'preset');
-    if (next >= 0) setTargetSeat(SEAT_NUMBERS[next] ?? targetSeat);
+    if (next >= 0) setTargetSeat(next + 1);
   };
 
   const saveAll = (found: readonly ClonedOpponentProfile[]): void => {
@@ -528,15 +521,12 @@ export function OpponentLineupModal({ table, onClose }: OpponentLineupModalProps
             </div>
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-hair pt-5">
-              <Segmented
-                label="Target seat"
-                options={SEAT_OPTIONS}
-                value={`${String(targetSeat)}` as `${SeatNumber}`}
-                compact
-                onChange={(next) => {
-                  setTargetSeat(Number(next) as SeatNumber);
-                }}
-              />
+              <label className="inline-flex items-center gap-2 text-sm font-semibold text-chalk-soft">
+                Target seat
+                <select className="field-select min-h-11 w-auto" value={targetSeat} onChange={(event) => setTargetSeat(Number(event.target.value))}>
+                  {table.seatAgents.map((_, index) => <option key={index} value={index + 1}>Seat {index + 1}</option>)}
+                </select>
+              </label>
               {unsavedFound.length > 0 && (
                 <Button
                   onClick={() => {

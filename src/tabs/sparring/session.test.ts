@@ -67,6 +67,49 @@ describe('SparringSession', () => {
     expect(before.pot).toBe(15);
   });
 
+  it('finishes the six-player hand before changing size, retains seat assignments, and deals at every supported size', () => {
+    const records: HandRecord[] = [];
+    const session = newSession(731944, (record) => { records.push(record); return Promise.resolve(); });
+    const unsubscribe = session.subscribe(() => undefined);
+    expect(session.getView().seats).toHaveLength(6);
+    session.setSeatAgent(5, { style: 'rock', name: 'Reserved seat' });
+    for (const players of [2, 9, 3, 8, 4, 7, 5, 6]) {
+      const before = session.getView();
+      session.setTableSize(players);
+      const pending = session.getView();
+      expect(pending.seats).toEqual(before.seats);
+      expect(pending.pot).toBe(before.pot);
+      expect(pending.nextTableSize).toBe(players);
+      let round = runUntil(session, heroTurnOrOver);
+      while (!round.finished) {
+        session.act(round.heroView?.legal.canCheck === true ? { type: 'check' } : { type: 'call' });
+        round = runUntil(session, heroTurnOrOver);
+      }
+      expect(records.at(-1)?.seats).toHaveLength(before.seats.length);
+      expect(records.at(-1)?.nets?.reduce((sum, net) => sum + net, 0)).toBe(0);
+      session.nextHand();
+      const next = session.getView();
+      expect(next.seats).toHaveLength(players);
+      expect(next.seatAgents).toHaveLength(players - 1);
+      expect(next.problem).toBeNull();
+      if (players > 5) expect(next.seatAgents[4]?.name).toBe('Reserved seat');
+      if (players === 2) {
+        expect(next.seats.find((seat) => seat.isButton)).toMatchObject({ position: 'sb', streetBet: 5, isTurn: true });
+        expect(next.seats.find((seat) => !seat.isButton)).toMatchObject({ position: 'bb', streetBet: 10 });
+      }
+    }
+    unsubscribe();
+  });
+
+  it('supports cancelling a pending size change and ignores invalid sizes', () => {
+    const session = newSession();
+    for (const size of [1, 10, -1, 2.5, NaN]) session.setTableSize(size);
+    expect(session.getView().nextTableSize).toBe(6);
+    session.setTableSize(9);
+    session.setTableSize(6);
+    expect(session.getView().nextTableSize).toBe(6);
+  });
+
   it('moves the bots once someone subscribes, and stops at the hero', () => {
     const session = newSession();
     const unsubscribe = session.subscribe(() => undefined);

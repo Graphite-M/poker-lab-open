@@ -6,6 +6,7 @@ import { readJson, writeJson } from './local';
 const OPPONENTS_KEY = 'poker-lab:cloned-opponents';
 const LINEUP_KEY = 'poker-lab:sparring-lineup';
 const ADAPTIVE_KEY = 'poker-lab:sparring-adaptive';
+const SIZE_KEY = 'poker-lab:table-size';
 
 export type SeatAgentConfig =
   | { kind: 'preset'; style: StyleId; name: string }
@@ -19,7 +20,22 @@ export type SeatAgentConfig =
       source?: ClonedOpponentProfile['source'];
     };
 
-export const OPPONENT_SEAT_COUNT = 5;
+export const TABLE_SIZES = [2, 3, 4, 5, 6, 7, 8, 9] as const;
+export const DEFAULT_TABLE_SIZE = 6;
+export const MAX_OPPONENTS = Math.max(...TABLE_SIZES) - 1;
+
+export function validTableSize(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 2 && value <= MAX_OPPONENTS + 1;
+}
+
+export function loadTableSize(): number {
+  const saved = readJson(SIZE_KEY);
+  return validTableSize(saved) ? saved : DEFAULT_TABLE_SIZE;
+}
+
+export function saveTableSize(players: number): boolean {
+  return validTableSize(players) && writeJson(SIZE_KEY, players);
+}
 
 export const DEFAULT_SEAT_AGENTS: readonly SeatAgentConfig[] = [
   { kind: 'preset', style: 'station', name: `${AGENT_NAME.station} 1` },
@@ -51,8 +67,14 @@ export function cloneSeatAgent(config: SeatAgentConfig): SeatAgentConfig {
   };
 }
 
-export function defaultSeatLineup(): SeatAgentConfig[] {
-  return DEFAULT_SEAT_AGENTS.map(cloneSeatAgent);
+export function defaultSeatLineup(count = DEFAULT_TABLE_SIZE - 1): SeatAgentConfig[] {
+  const roster: readonly SeatAgentConfig[] = [
+    ...DEFAULT_SEAT_AGENTS,
+    { kind: 'preset', style: 'solid', name: `${AGENT_NAME.solid} 2` },
+    { kind: 'preset', style: 'maniac', name: `${AGENT_NAME.maniac} 2` },
+    { kind: 'preset', style: 'rock', name: `${AGENT_NAME.rock} 2` },
+  ];
+  return roster.slice(0, count).map(cloneSeatAgent);
 }
 
 function isStyleProfile(value: unknown): value is StyleProfile {
@@ -137,18 +159,18 @@ export function removeClonedOpponent(id: string): ClonedOpponentProfile[] {
   return filtered;
 }
 
-/** Loads the active 5-seat sparring lineup, falling back to the classic preset table. */
+/** Includes saved agents in seats that are sitting out at the selected table size. */
 export function loadSeatLineup(): SeatAgentConfig[] {
   const raw = readJson(LINEUP_KEY);
-  if (!Array.isArray(raw) || raw.length !== OPPONENT_SEAT_COUNT || !raw.every(isSeatAgentConfig)) {
+  if (!Array.isArray(raw) || !validTableSize(raw.length + 1) || !raw.every(isSeatAgentConfig)) {
     return defaultSeatLineup();
   }
   return raw.map(cloneSeatAgent);
 }
 
-/** Saves the active 5-seat sparring lineup. */
+/** Older five-opponent lineups use the same seat indices. */
 export function saveSeatLineup(lineup: readonly SeatAgentConfig[]): boolean {
-  if (lineup.length !== OPPONENT_SEAT_COUNT) return false;
+  if (!validTableSize(lineup.length + 1)) return false;
   return writeJson(LINEUP_KEY, lineup);
 }
 

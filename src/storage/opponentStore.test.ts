@@ -2,13 +2,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { SAMPLE_POKERSTARS_PACKS, cloneOpponentsFromPokerStars } from '../analysis/opponents';
 import {
   DEFAULT_SEAT_AGENTS,
+  defaultSeatLineup,
   isDemoTwin,
   loadAdaptiveEnabled,
   loadClonedOpponents,
   loadSeatLineup,
+  loadTableSize,
   removeClonedOpponent,
   saveAdaptiveEnabled,
   saveSeatLineup,
+  saveTableSize,
   upsertClonedOpponents,
 } from './opponentStore';
 
@@ -87,6 +90,19 @@ describe('opponentStore', () => {
 
     expect(saveAdaptiveEnabled(false)).toBe(true);
     expect(loadAdaptiveEnabled()).toBe(false);
+  });
+
+  it('remembers the table size independently of saved agents, including seats that sit out', () => {
+    installMemoryStorage();
+    expect(loadTableSize()).toBe(6);
+    expect(saveSeatLineup(defaultSeatLineup(8))).toBe(true);
+    for (const players of [2, 9]) {
+      expect(saveTableSize(players)).toBe(true);
+      expect(loadTableSize()).toBe(players);
+      expect(loadSeatLineup()).toHaveLength(8);
+    }
+    expect(saveTableSize(1)).toBe(false);
+    expect(loadTableSize()).toBe(9);
   });
 
   it('keeps a seated demo twin labelled as synthetic, and still reads lineups saved before the label existed', () => {
