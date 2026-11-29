@@ -410,7 +410,7 @@ export function SparringTab(): ReactElement {
   }, []);
 
   return (
-    <div data-table-phase={table.phase} data-adaptive={table.adaptiveEnabled ? 'on' : 'off'}>
+    <div className="play-table-session" data-table-phase={table.phase} data-adaptive={table.adaptiveEnabled ? 'on' : 'off'}>
       <PageTitle
         title={`Hand ${String(table.handNumber)}`}
         meta={
@@ -455,39 +455,6 @@ export function SparringTab(): ReactElement {
             {table.nextTableSize !== table.seats.length && (
               <span role="status" className="text-sm text-chalk-soft">{table.nextTableSize} players next hand</span>
             )}
-            <Segmented
-              label="Agent policy"
-              options={TABLE_AGENT_POLICY_OPTIONS}
-              value={table.pendingAgentPolicy ?? table.agentPolicy}
-              compact
-              onChange={(policy) => {
-                sparring.setAgentPolicy(policy);
-              }}
-            />
-            <Button
-              aria-haspopup="dialog"
-              aria-label="Agents and Style Twins"
-              aria-expanded={lineupOpen}
-              onClick={(event) => {
-                lineupOpener.current = event.currentTarget;
-                setLineupOpen(true);
-              }}
-            >
-              <Users size={15} aria-hidden="true" />
-              <span className="sm:hidden">Agents</span>
-              <span className="hidden sm:inline">Agents &amp; Style Twins</span>
-            </Button>
-            <Toggle label="Hints" checked={hints} onChange={setHints} />
-            <Segmented
-              label="Pace"
-              options={PACE_OPTIONS}
-              value={pace}
-              compact
-              onChange={(next) => {
-                setPace(next);
-                sparring.setPace(next);
-              }}
-            />
           </div>
         }
       />
@@ -512,6 +479,42 @@ export function SparringTab(): ReactElement {
       >
         {table.problem !== null && <p className="mb-3 text-center text-[14px] text-loss">{table.problem}</p>}
         <PhaseDock table={table} hints={hints} />
+      </div>
+
+      <div className="table-secondary-controls flex flex-wrap items-center gap-3">
+        <Segmented
+          label="Agent policy"
+          options={TABLE_AGENT_POLICY_OPTIONS}
+          value={table.pendingAgentPolicy ?? table.agentPolicy}
+          compact
+          onChange={(policy) => {
+            sparring.setAgentPolicy(policy);
+          }}
+        />
+        <Button
+          aria-haspopup="dialog"
+          aria-label="Agents and Style Twins"
+          aria-expanded={lineupOpen}
+          onClick={(event) => {
+            lineupOpener.current = event.currentTarget;
+            setLineupOpen(true);
+          }}
+        >
+          <Users size={15} aria-hidden="true" />
+          <span className="sm:hidden">Agents</span>
+          <span className="hidden sm:inline">Agents &amp; Style Twins</span>
+        </Button>
+        <Toggle label="Hints" checked={hints} onChange={setHints} />
+        <Segmented
+          label="Pace"
+          options={PACE_OPTIONS}
+          value={pace}
+          compact
+          onChange={(next) => {
+            setPace(next);
+            sparring.setPace(next);
+          }}
+        />
       </div>
 
       <div className="mx-auto mt-5 max-w-[980px]">

@@ -63,7 +63,7 @@ function seatSpot(seat: number, heroSeat: number, seats: number, layout: Layout)
     const onLeft = slot <= leftSeats;
     const rows = onLeft ? leftSeats : seats - 1 - leftSeats;
     const row = onLeft ? leftSeats - slot : slot - leftSeats - 1;
-    return { x: onLeft ? 13 : 87, y: 22 + (57 * row) / (rows - 1) };
+    return { x: onLeft ? 13 : 87, y: 17 + (65 * row) / (rows - 1) };
   }
   const angle = (2 * Math.PI * slot) / seats;
   return {
@@ -314,7 +314,7 @@ export function TableSurface({ seats, heroSeat, board, pot, bigBlind, finished }
   }
 
   return (
-    <div className={`relative mx-auto mt-4 aspect-[5/6] w-full max-w-[460px] sm:mt-4 sm:aspect-[5/3] sm:min-w-[min(580px,100%)] sm:max-w-[min(980px,calc((100dvh-285px)*5/3))] ${seats.length >= 7 ? 'large-lineup' : ''}`}>
+    <div className={`table-surface relative mx-auto mt-4 aspect-[5/6] w-full max-w-[460px] sm:mt-4 sm:aspect-[5/3] sm:min-w-[min(580px,100%)] sm:max-w-[min(980px,calc((100dvh-285px)*5/3))] ${seats.length >= 7 ? 'large-lineup' : ''}`}>
       <TableArt width={1000} height={600} className="hidden sm:block" />
       <TableArt width={600} height={720} className="sm:hidden" />
 
