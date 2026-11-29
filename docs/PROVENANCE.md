@@ -18,6 +18,10 @@ Apache 2.0 covers the application, the three Open implementations and their sour
 
 Use Node.js and pnpm as described in the README. From a clean checkout, run `pnpm build`, then `node scripts/verify-demo.mjs`. The verifier fetches the demo homepage and every file in the local build and compares their SHA-256 hashes. Use the same release that is deployed and the lockfile. On localhost you can play the same game with the same exercises. The host and browser profile determine which Gemini routes are available.
 
+For release 1.2.1 on November 29, 2026, we built the game from a fresh anonymous clone of `91f1a44`. All 713 tests passed. The build, the public demo and the downloaded ZIP served the same homepage and all 19 game files. The ZIP is 507,407 bytes and includes local play instructions. [Release file hashes and ZIP checksum](verification/release-1.2.1.json)
+
+We also selected each Open agent on the local and public tables in Chrome Dev. From the same shuffled deck, each pair produced the same cards, legal choices and actions. [Three paired table runs](verification/hosted-cloud-and-table-1.2.1.json)
+
 For release 1.2.0 on November 29, 2026, the public tag and a fresh anonymous clone of commit `2ab7c18` passed 710 tests. The source build and the extracted, anonymously downloaded ZIP both served the same homepage and all 19 game files as the public demo. The download is 506,121 bytes. [Release file hashes and ZIP checksum](verification/release-1.2.0.json)
 
 For release 1.1.0 on November 29, 2026, an anonymous clone of commit `3421303` passed 693 tests. All 19 compiled files and the homepage matched the public game. The 503,241-byte ZIP downloaded without a GitHub account and contained the same 19 files plus **PLAY.md**. [Release file hashes and ZIP checksum](verification/release-1.1.0.json)

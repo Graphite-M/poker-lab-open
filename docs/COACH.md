@@ -10,6 +10,14 @@ Play a hand with practice chips or open **Stats → Load demo hands** and choose
 
 To check Nano, open the game with `?nano-check` and choose **Run five hands**. Each fictional hand gets a record with its response source and timing. **Download JSON** saves the results. Chrome's model availability depends on the computer and profile. [Chrome requirements](https://developer.chrome.com/docs/ai/get-started)
 
+## Verified in release 1.2.1
+
+Chrome Stable 158.0.8127.37 on a physical Mac ran the same five fictional hands on localhost and on the public site. Each tab went offline after warm-up. All five answers on each origin came fresh from Gemini Nano, with zero network requests during generation. Median and p95 times were 1.731 s and 2.061 s locally, and 1.657 s and 1.740 s on the public site. In a separate fresh Chrome profile the model was unavailable before the test, even with the component files present. That profile made zero generation calls. [Five local answers](verification/nano-localhost-1.2.1.json) · [Five public answers](verification/nano-public-1.2.1.json)
+
+On the public site Nano proposed 100 chips for King-eight, 150 for Queen-four and 100 for Jack-three. The raw and displayed amounts matched on all three. Against each exercise's stated range, calling at those prices lost an estimated 51, 103.5 and 21.6 chips respectively. All three examples favored folding. These observations verify the source of the price and its arithmetic. Improvement in a player's decisions remains unmeasured.
+
+On November 29, 2026, two signed-out Chrome Dev 160.0.8171.0 sessions opened fictional hands on the public site. Each sent zero generation requests before consent, one after the player chose to send the hand, and zero on refresh. For King-eight in the regular profile, the coach showed a 150-chip bet. For Jack-four in a fresh off-the-record context, Gemini chose a call-price question. Both displayed the source **Focus details sent to gemini-3.5-flash-lite**. In a separate hand played at the R16 Open table, choosing **Review hand** without cloud consent displayed **Rule-book coach · no AI** with zero generation attempts. [Cloud, cache, table and privacy checks](verification/hosted-cloud-and-table-1.2.1.json)
+
 ## Verified in release 1.2.0
 
 On November 29, 2026, Chrome Stable 158.0.8127.37 ran the same five fictional hands on the public site and on a clean local build. After warm-up, the tab went offline. On each origin, all five answers came fresh from the device, passed verification and made zero network requests. Public median and p95 model times were 1.927 s and 2.109 s. Local times were 1.866 s and 1.935 s. [Public Nano record](verification/nano-public-1.2.0.json) · [Local Nano record](verification/nano-localhost-1.2.0.json)

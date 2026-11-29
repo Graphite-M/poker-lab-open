@@ -67,6 +67,21 @@ All three intervals include zero. R16 learned from 675 public responses, but its
 
 A second replay used the exact decision implementation shared by releases 1.1.0 and 1.2.0. It matched all 13,795 Open agent decisions from the original run, including the bet sizes. All 96 strategy-session results and deck hashes matched as well. Its measured decision p95 was 49.7 µs for R14, 50.3 µs for R15 and 49.0 µs for R16. These timings cover the tested agent's decision function, separately from the external opponent. [Session results and source versions](../scripts/verification/open-external-field/trial-manifest-v1.0.1.json) · [Exact decision replay](../scripts/verification/open-external-field/trial-manifest-v1.2.0-shadow.json)
 
+## One external opponent that raises
+
+Each strategy played 24 sessions of 300 six-player hands. The tested agent faced the published System 7 offline strategy and four Poker Lab profiles. The four arms received identical decks and button positions. System 7's own equity simulations used independent randomness. In a separate check, it returned seven different decisions across 16 repetitions of the same input. [System 7 source used in the test](https://github.com/quantarmyz/system7-poker-arena/tree/6d2d3c11553b227177975f7754f23dc761b57eb5)
+
+| Strategy | Net bb/100 | Difference from Solid (simultaneous 95% interval) | Tested agent's decision p95 |
+| --- | ---: | --- | ---: |
+| Solid | 8.75 | Reference | 22.5 µs |
+| R14 Open | 44.69 | +35.94 [+22.79, +49.10] | 37.0 µs |
+| R15 Open | 45.70 | +36.95 [+23.26, +50.65] | 41.0 µs |
+| R16 Open | 48.58 | +39.84 [+25.36, +54.31] | 36.3 µs |
+
+These intervals compare each complete strategy with Solid in this particular mix of opponents. They leave open how the three agents compare with each other. At the decisions where we compared an agent with its own empty-memory choice, R14 changed its bet in 51 of 705 cases, R15 in 56 of 706 and R16 in 0 of 701. A follow-up replay to isolate R16's memory stopped after one session because the external strategy's actions diverged. The extra winnings attributable to R16's memory in this field remain unknown.
+
+An initial run stopped before any arm finished because an external fractional bet could not be represented in whole chips. We fixed rounding to the nearest chip before examining any session result and kept all four strategies and all 24 seeds. To verify the table, run `pnpm exec tsx docs/verification/recompute-system7-raising.mts`. The script recomputes the means and intervals from the 24 session records. [Session results, versions and test conditions](verification/system7-raising-24-session-summary.json)
+
 ## Reproduce
 
 From a full clone, install the dependencies in the README and run the following commands. Each command writes to a new results directory. Use `OPEN_ARENA_OUT` for a different table results directory, or pass a directory as the final argument to the additional-field command.

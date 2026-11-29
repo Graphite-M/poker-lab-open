@@ -1,0 +1,83 @@
+{
+  "version": "1.2.1",
+  "commit": "91f1a44f3843a23dd8161c1fecdc88ddd4dadad3",
+  "origin": "http://127.0.0.1:49883",
+  "date": "2026-11-29T11:55:48.755Z",
+  "chromeStable": "158.0.8127.37",
+  "modelComponent": "2025.8.8.1141",
+  "physicalDevice": "Mac, separate model-ready test profile",
+  "counts": {
+    "totalCases": 5,
+    "accepted": 5,
+    "rejected": 0,
+    "timeout": 0,
+    "skippedAfterDeviceRest": 0,
+    "unavailable": 0,
+    "notConfigured": 0,
+    "disabled": 0,
+    "failed": 0,
+    "unexpectedCloud": 0,
+    "generatedOnDevice": 5,
+    "generatedInCloud": 0,
+    "ruleBookResponses": 0,
+    "modelQuestionChangedFromDefault": 4
+  },
+  "latencyMs": {
+    "p50": 1731,
+    "p95NearestRank": 2061,
+    "min": 1602,
+    "max": 2061
+  },
+  "offlineRequests": 0,
+  "networkRestored": true,
+  "hands": [
+    {
+      "hand": "Jack-four",
+      "source": "Gemini Nano · kept on this device",
+      "question": "On the river, what share of the final pot makes this call break even?",
+      "elapsedMs": 2061
+    },
+    {
+      "hand": "King-eight",
+      "source": "Gemini Nano · kept on this device",
+      "question": "At a 120-chip river bet, which earns more against the fixed range?",
+      "elapsedMs": 1782,
+      "rawBetChips": 120,
+      "displayedBetChips": 120,
+      "rawAmountMatchesDisplay": true,
+      "applicationSelectedSource": "requested",
+      "callValueChips": -67.0,
+      "calculatedAction": "fold"
+    },
+    {
+      "hand": "Queen-four",
+      "source": "Gemini Nano · kept on this device",
+      "question": "At a 24-chip river bet, which earns more against the fixed range?",
+      "elapsedMs": 1731,
+      "rawBetChips": 24,
+      "displayedBetChips": 24,
+      "rawAmountMatchesDisplay": true,
+      "applicationSelectedSource": "requested",
+      "callValueChips": -2.7,
+      "calculatedAction": "fold"
+    },
+    {
+      "hand": "Jack-three",
+      "source": "Gemini Nano · kept on this device",
+      "question": "At a 100-chip river bet, which earns more against the fixed range?",
+      "elapsedMs": 1673,
+      "rawBetChips": 100,
+      "displayedBetChips": 100,
+      "rawAmountMatchesDisplay": true,
+      "applicationSelectedSource": "requested",
+      "callValueChips": -21.6,
+      "calculatedAction": "fold"
+    },
+    {
+      "hand": "Queen-five",
+      "source": "Gemini Nano · kept on this device",
+      "question": "On the river, which rule determines the plan?",
+      "elapsedMs": 1602
+    }
+  ]
+}
