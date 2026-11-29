@@ -250,6 +250,9 @@ button[aria-disabled='true'] {
 }
 
 @media (min-width: 640px) {
+  .play-table-session > .table-surface {
+    max-width: min(980px, calc((100dvh - 395px) * 5 / 3));
+  }
   .act {
     padding: 0 18px;
     font-size: 14.5px;
@@ -704,6 +707,12 @@ button[aria-disabled='true'] {
 
 .large-lineup {
   container-type: inline-size;
+}
+
+@media (max-width: 360px) {
+  .large-lineup .seat-policy-edition {
+    display: none;
+  }
 }
 
 .large-lineup .seat-pod {
