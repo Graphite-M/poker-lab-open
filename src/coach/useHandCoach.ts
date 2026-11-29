@@ -52,10 +52,11 @@ const nextFrame = (): Promise<void> =>
 export function useHandCoach(request: HandCoachRequest | null): HandCoach {
   const key = request?.key ?? null;
   // What the player tapped for which hand; a tap never carries over to another hand.
-  const [taps, setTaps] = useState<{ key: string; asked: boolean; consented: boolean } | null>(null);
+  const [taps, setTaps] = useState<{ key: string; asked: boolean; consented: boolean; retries: number } | null>(null);
   const asked = key !== null && taps?.key === key && taps.asked;
   const consented = key !== null && taps?.key === key && taps.consented;
-  const runKey = key === null ? null : `${key}:${asked ? 'asked' : 'auto'}:${consented ? 'sent' : 'kept'}`;
+  const retries = key !== null && taps?.key === key ? taps.retries : 0;
+  const runKey = key === null ? null : `${key}:${asked ? 'asked' : 'auto'}:${consented ? 'sent' : 'kept'}:${String(retries)}`;
   const [settled, setSettled] = useState<{ runKey: string; outcome: Outcome } | null>(null);
   const [drafted, setDrafted] = useState<{ runKey: string; draft: HandDraft } | null>(null);
   const buildFacts = useEffectEvent((savedRead: AgentReadFact | null | undefined): HandFacts => {
@@ -70,7 +71,7 @@ export function useHandCoach(request: HandCoachRequest | null): HandCoach {
       // Let the finished hand paint before the facts are computed.
       await nextFrame();
       if (controller.signal.aborted || key === null) return;
-      const input: HandAnswerInput = { key, build: (savedRead) => buildFacts(savedRead), consented, asked };
+      const input: HandAnswerInput = { key, build: (savedRead) => buildFacts(savedRead), consented, asked, retryCloud: retries > 0 };
       const result = await answerHand(
         input,
         {
@@ -92,15 +93,17 @@ export function useHandCoach(request: HandCoachRequest | null): HandCoach {
     return () => {
       controller.abort();
     };
-  }, [runKey, key, consented, asked]);
+  }, [runKey, key, consented, asked, retries]);
 
   const accept = useCallback(
     (offer: CoachOffer): void => {
       if (key === null) return;
       // Sending the focus context is a fresh request too; asking keeps any consent already given for this hand.
       setTaps((current) => {
-        const same = current?.key === key ? current : { key, asked: false, consented: false };
-        return offer.kind === 'explain' ? { ...same, asked: true } : { ...same, asked: true, consented: true };
+        const same = current?.key === key ? current : { key, asked: false, consented: false, retries: 0 };
+        if (offer.kind === 'explain') return { ...same, asked: true };
+        if (offer.kind === 'sendSummary') return { ...same, asked: true, consented: true };
+        return { ...same, asked: true, retries: same.retries + 1 };
       });
     },
     [key],

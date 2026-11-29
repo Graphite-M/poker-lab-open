@@ -229,8 +229,9 @@ describe('the model chain', () => {
     const answer = await explainHand(facts, env);
     expect(calls).toHaveLength(1);
     expect(answer.fallbackReason).toBe(
-      "The app's security check (App Check) was refused, so the AI was not asked again. The rule-book coach explained this hand.",
+      'Firebase App Check rejected this cloud request. No automatic retry was sent. The rule-book coach explained this hand.',
     );
+    expect(answer.cloudRetryAvailable).toBe(true);
   });
 
   it('never retries a network error, and never shows the SDK text', async () => {

@@ -316,6 +316,20 @@ function AgentRead({ table }: { table: TableView }): ReactElement | null {
   );
 }
 
+function OpenAgentBetNote({ trace }: { trace: NonNullable<FinishedHand['openAgentBet']> | null }): ReactElement | null {
+  if (trace === null) return null;
+  const sameSize = trace.actualTo === trace.emptyMemoryTo;
+  const message = sameSize
+    ? `${trace.seatName} · ${String(trace.publicObservations)} public observations · Same ${trace.street} bet size with or without memory: ${bb(trace.actualTo)}.`
+    : `${trace.seatName} · ${String(trace.publicObservations)} public observations · Memory changed the ${trace.street} bet from ${bb(trace.emptyMemoryTo)} to ${bb(trace.actualTo)}.`;
+
+  return (
+    <p data-open-agent-bet-trace="finished" className="mt-2.5 rounded-[10px] border border-hair bg-panel px-4 py-2 text-[13px] text-chalk-soft">
+      {message}
+    </p>
+  );
+}
+
 function PhaseDock({ table, hints }: { table: TableView; hints: boolean }): ReactElement | null {
   switch (table.phase) {
     case 'heroTurn':
@@ -352,6 +366,7 @@ function PhaseDock({ table, hints }: { table: TableView; hints: boolean }): Reac
             </button>
           </div>
           <AgentRead table={table} />
+          <OpenAgentBetNote trace={table.finishedHand?.openAgentBet ?? null} />
         </>
       );
   }

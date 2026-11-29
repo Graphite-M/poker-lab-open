@@ -31,6 +31,11 @@ export interface ResponseEstimate {
   raise: number;
 }
 
+export interface OpenAgentDecisionAudit {
+  actualAction: { type: 'bet'; to: number };
+  emptyMemoryAction: { type: 'bet'; to: number };
+}
+
 const OUTCOMES: readonly BetResponse[] = ['fold', 'call', 'raise'];
 const STREET_NUMBER: Record<OpenAgentObservation['street'], number> = {
   preflop: 0,
@@ -206,22 +211,13 @@ function betSizes(view: DecisionView, base: PlayerAction): number[] {
   return [...new Set(sizes.map(clamp))];
 }
 
-/** Uses the public response model to choose a post-flop opening bet size. */
-export function decideOpenAgent(
-  version: OpenAgentVersion,
+function chooseOpeningBetSize(
   view: DecisionView,
-  rng: Rng,
+  baseline: PlayerAction,
+  equity: number,
   memory: OpenAgentMemory,
-): PlayerAction {
-  if (memory.version !== version) throw new Error('The selected agent and its memory do not match');
-  const baseline = decide(BOTS.solid, view, rng);
-  if (
-    view.street === 'preflop' || view.currentBet !== 0 ||
-    (baseline.type !== 'bet' && baseline.type !== 'raise') || baseline.to === undefined || !view.legal.canRaise
-  ) return baseline;
-
-  const equity = handStrength(view, rng);
-  let best = baseline.to;
+): { type: 'bet'; to: number } {
+  let best = baseline.to ?? 0;
   let bestValue = Number.NEGATIVE_INFINITY;
   for (const target of betSizes(view, baseline)) {
     const bet = target - view.streetBet;
@@ -234,5 +230,30 @@ export function decideOpenAgent(
       bestValue = value;
     }
   }
-  return { type: view.currentBet === 0 ? 'bet' : 'raise', to: best };
+  return { type: 'bet', to: best };
+}
+
+/** Uses the public response model to choose a post-flop opening bet size. */
+export function decideOpenAgent(
+  version: OpenAgentVersion,
+  view: DecisionView,
+  rng: Rng,
+  memory: OpenAgentMemory,
+  onAudit?: (audit: OpenAgentDecisionAudit) => void,
+): PlayerAction {
+  if (memory.version !== version) throw new Error('The selected agent and its memory do not match');
+  const baseline = decide(BOTS.solid, view, rng);
+  if (
+    view.street === 'preflop' || view.currentBet !== 0 ||
+    (baseline.type !== 'bet' && baseline.type !== 'raise') || baseline.to === undefined || !view.legal.canRaise
+  ) return baseline;
+
+  const equity = handStrength(view, rng);
+  const actualAction = chooseOpeningBetSize(view, baseline, equity, memory);
+  if (onAudit !== undefined) {
+    const emptyMemory = createOpenAgentMemory(version);
+    const emptyMemoryAction = chooseOpeningBetSize(view, baseline, equity, emptyMemory);
+    onAudit({ actualAction, emptyMemoryAction });
+  }
+  return actualAction;
 }

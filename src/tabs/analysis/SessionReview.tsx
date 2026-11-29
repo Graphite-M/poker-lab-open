@@ -76,14 +76,14 @@ export function SessionReview({ analysis, records, onPlanMade }: SessionReviewPr
     [],
   );
 
-  const ask = async (): Promise<void> => {
+  const ask = async (retryCloud = false): Promise<void> => {
     controller.current?.abort();
     const own = new AbortController();
     controller.current = own;
     setState({ status: 'asking' });
     try {
       const env = await coachRuntime.environment();
-      const answer = await reviewSession(aggregate, env, { consented: true }, own.signal);
+      const answer = await reviewSession(aggregate, env, { consented: true, retryCloud }, own.signal);
       if (own.signal.aborted) return;
       saveStudyPlanTime(Date.now());
       onPlanMade();
@@ -103,10 +103,11 @@ export function SessionReview({ analysis, records, onPlanMade }: SessionReviewPr
 
   const enough = analysis.hands >= runtime.policy.reviewMinHands;
   const answer = state.status === 'answered' ? state.answer : null;
+  const cloudRetryAvailable = answer?.cloudRetryAvailable === true;
 
   return (
     <div className="grid gap-4">
-      <details className="rounded-[10px] border border-hair bg-panel-2 px-4 py-3 text-[13.5px]">
+      <details open={cloudRetryAvailable} className="rounded-[10px] border border-hair bg-panel-2 px-4 py-3 text-[13.5px]">
         <summary className="cursor-pointer font-semibold text-chalk">Totals sent to the cloud</summary>
         <ul className="mt-2 grid gap-1 text-chalk-soft">
           {lines.map((line) => (
@@ -120,11 +121,11 @@ export function SessionReview({ analysis, records, onPlanMade }: SessionReviewPr
           disabled={!enough || state.status === 'asking'}
           aria-busy={state.status === 'asking'}
           onClick={() => {
-            void ask();
+            void ask(cloudRetryAvailable);
           }}
         >
           <Send size={15} aria-hidden="true" />
-          Get a study plan
+          {cloudRetryAvailable ? 'Send totals again' : 'Get a study plan'}
         </Button>
         {!enough && (
           <span className="text-[13px] text-chalk-soft">Needs {runtime.policy.reviewMinHands} saved hands</span>

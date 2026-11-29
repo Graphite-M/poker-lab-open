@@ -10,6 +10,7 @@ import type { ActionType, Street } from '../game/engine';
 import type { HandRecord } from '../game/record';
 import { bluffLevelFor, type AdaptationSummary, type HeroTendencies } from '../game/adaptive';
 import { likelyHands, type ActingOrder, type OddsBasis } from './likelyHands';
+import { riverBreakEvenCallAmountChips, riverCallValueChips } from './riverPrice';
 import {
   CHIPS_PER_BB,
   MADE_NAME,
@@ -86,10 +87,22 @@ export interface DecisionFact {
    */
   chipCost: number | null;
   /**
+   * A locally checked river price counterfactual. The theoretical break-even price must fall within
+   * this spot's legal stack interval; the alternate bet is a legal chip size and clears rounding noise.
+   */
+  riverPriceExercise?: RiverPriceExercise | null;
+  /**
    * For a decision that differed from the plan: how many chips went in differently from what the plan's
    * action would have put in (more, or fewer). The size of the choice, not a loss; null for a matched decision.
    */
   chipsAtStake: number | null;
+}
+
+export interface RiverPriceExercise {
+  testBetChips: number;
+  breakEvenCallChips: number;
+  callValueChips: number;
+  correctAction: 'call' | 'fold';
 }
 
 export interface AgentReadFact {
@@ -152,6 +165,9 @@ const continues = (action: string): boolean => action === 'call' || action === '
 interface TableState {
   pot: number;
   opponentsLeft: number;
+  opponentsWithChips: number;
+  /** The sole live opponent's chips behind before the action, when heads-up. */
+  opponentStack: number | null;
   /** What the player had already put in on this street, and still had behind. */
   heroStreetBet: number;
   heroStack: number;
@@ -164,12 +180,14 @@ function tableStateBefore(record: HandRecord): TableState[] {
   const ledger = new Ledger(record);
   return record.actions.map((action) => {
     ledger.enter(action.street);
-    const opponentsLeft = Array.from(record.seats.keys()).filter(
+    const liveOpponents = Array.from(record.seats.keys()).filter(
       (index) => index !== record.heroSeat && !(ledger.folded[index] ?? false),
-    ).length;
+    );
     const state: TableState = {
       pot: ledger.pot,
-      opponentsLeft,
+      opponentsLeft: liveOpponents.length,
+      opponentsWithChips: liveOpponents.filter((index) => (ledger.stacks[index] ?? 0) > 0).length,
+      opponentStack: liveOpponents.length === 1 ? (ledger.stacks[liveOpponents[0] as number] ?? 0) : null,
       heroStreetBet: ledger.streetBets[record.heroSeat] ?? 0,
       heroStack: ledger.stacks[record.heroSeat] ?? 0,
       currentBet: Math.max(0, ...ledger.streetBets),
@@ -210,6 +228,78 @@ function chipCostOf(decision: HeroDecision, winShare: number, pot: number, toCal
   return null;
 }
 
+function riverPriceExerciseFor(
+  decision: HeroDecision,
+  record: HandRecord,
+  state: TableState,
+  opponentsLeft: number,
+  oddsBasis: OddsBasis,
+  winChancePct: number,
+  pot: number,
+  toCall: number,
+  chips: (amount: number) => number,
+  bigBlind: number,
+): RiverPriceExercise | null {
+  if (
+    decision.street !== 'river' || toCall <= 0 || opponentsLeft !== 1 || state.opponentsWithChips !== 1 ||
+    state.heroStreetBet !== 0 || state.heroStack <= toCall || state.opponentStack === null ||
+    decision.actionIndex <= 0 || !Number.isFinite(winChancePct)
+  ) return null;
+
+  const lastAction = record.actions[decision.actionIndex - 1];
+  if (
+    lastAction === undefined || lastAction.street !== 'river' || lastAction.seat === record.heroSeat ||
+    lastAction.type !== 'bet'
+  ) return null;
+
+  const basis = oddsBasis;
+  if (basis.kind !== 'bet' || !basis.river || basis.others !== 0) return null;
+
+  // Match the whole-percent share displayed to the learner, then express the break-even call
+  // amount in the same displayed chip units as the lesson.
+  const share = Math.round(winChancePct) / 100;
+  if (share <= 0 || share >= 0.45) return null;
+  const potBeforeBetChips = chips(pot - toCall);
+  const currentBetChips = chips(toCall);
+  if (potBeforeBetChips <= 0 || currentBetChips <= 0) return null;
+
+  const breakEvenCallChips = riverBreakEvenCallAmountChips(potBeforeBetChips, share * 100);
+  if (breakEvenCallChips === null) return null;
+
+  // The theoretical threshold must fall inside the price interval this table could legally reach.
+  // The alternate bet itself is then quantized to a legal whole-chip opening bet below.
+  const minBetChips = chips(bigBlind);
+  const effectiveMaxBetChips = chips(Math.min(state.heroStack, state.opponentStack + toCall));
+  if (breakEvenCallChips < minBetChips || breakEvenCallChips > effectiveMaxBetChips) return null;
+
+  // Keep the theoretical threshold inside the legal range, and test a legal size below the recorded
+  // bet on either side of that threshold. The threshold may be fractional even when table bets are whole chips.
+  const quantum = 10 / bigBlind;
+  const delta = Math.max(quantum, Math.round((breakEvenCallChips * 0.12) / quantum) * quantum);
+  const roundLegalAmount = (target: number, round: 'down' | 'up'): number => {
+    const raw = target / quantum;
+    const whole = round === 'down' ? Math.floor(raw + 1e-9) : Math.ceil(raw - 1e-9);
+    return chips(whole);
+  };
+  const candidates = [
+    roundLegalAmount(breakEvenCallChips - delta, 'down'),
+    roundLegalAmount(breakEvenCallChips + delta, 'up'),
+  ].filter((candidate, index, all) =>
+    candidate >= minBetChips && candidate <= effectiveMaxBetChips && candidate < currentBetChips &&
+    Math.abs(candidate - breakEvenCallChips) >= quantum && all.indexOf(candidate) === index,
+  );
+  const withValue = candidates.map((testBetChips) => {
+    const callValueChips = riverCallValueChips(potBeforeBetChips, testBetChips, share * 100);
+    return { testBetChips, callValueChips, correctAction: callValueChips > 0 ? 'call' as const : 'fold' as const };
+  }).filter((candidate) => Math.abs(candidate.callValueChips) >= quantum);
+  if (withValue.length === 0) return null;
+
+  // Stable per hand and decision, so repeated coaching never changes the exercise.
+  const chosen = withValue[seedFrom(`${record.id}:${String(decision.actionIndex)}:river-price`) % withValue.length];
+  if (chosen === undefined) return null;
+  return { ...chosen, breakEvenCallChips };
+}
+
 /** Builds the facts of one finished hand. Never throws on a valid record. */
 export function buildHandFacts(record: HandRecord, options: HandFactsOptions): HandFacts {
   const iterations = options.iterations ?? DEFAULT_ITERATIONS;
@@ -221,7 +311,7 @@ export function buildHandFacts(record: HandRecord, options: HandFactsOptions): H
   const bluffs = bluffLevelFor(agentRead?.tag ?? null);
 
   const facts: DecisionFact[] = decisions.map((decision, index) => {
-    const state = before[decision.actionIndex] ?? { pot: 0, opponentsLeft: 1, heroStreetBet: 0, heroStack: 0, currentBet: 0 };
+    const state = before[decision.actionIndex] ?? { pot: 0, opponentsLeft: 1, opponentsWithChips: 0, opponentStack: null, heroStreetBet: 0, heroStack: 0, currentBet: 0 };
     const opponentsLeft = Math.max(1, state.opponentsLeft);
     const board = decision.street === 'preflop' ? [] : record.board.slice(0, BOARD_SIZE[decision.street]);
     const toCall = decision.street === 'preflop' ? decision.toCall : decision.spot.toCall;
@@ -236,6 +326,18 @@ export function buildHandFacts(record: HandRecord, options: HandFactsOptions): H
     const cost = chipCostOf(decision, equity, pot, toCall);
     const rule = decision.street === 'preflop' ? null : postflopRule(decision.spot);
     const winChancePct = Math.round(equity * 100);
+    const riverPriceExercise = riverPriceExerciseFor(
+      decision,
+      record,
+      state,
+      opponentsLeft,
+      oddsBasis,
+      winChancePct,
+      pot,
+      toCall,
+      chips,
+      record.bigBlind,
+    );
     // Before the flop with no raise yet, the chart decides by seat and hand: there is no call to price.
     const priced = toCall > 0 && (decision.street !== 'preflop' || decision.situation === 'facingRaise' || decision.situation === 'facingReraise');
     const callPricePct = priced ? Math.round(callPrice(pot, toCall) * 100) : null;
@@ -266,6 +368,7 @@ export function buildHandFacts(record: HandRecord, options: HandFactsOptions): H
       rule: decision.street === 'preflop' ? PREFLOP_RULE[decision.situation] : MADE_RULE[decision.spot.made],
       leak: leakOf(decision),
       chipCost: cost === null ? null : Math.round(chips(cost)),
+      riverPriceExercise,
       chipsAtStake: decision.followsSchema
         ? null
         : Math.round(chips(Math.abs((record.actions[decision.actionIndex]?.amount ?? 0) - planChips(decision, state, pot, toCall, record.bigBlind)))),

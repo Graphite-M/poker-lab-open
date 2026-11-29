@@ -22,7 +22,7 @@ import { InfoTip } from '../../ui/InfoTip';
 import { Button, Chip, IconButton, Segmented, Toggle } from '../../ui/primitives';
 import { PlayChipsLine } from '../../ui/PlayChipsNotice';
 import { DEFAULT_SEAT_AGENTS, sparring, TABLE_AGENT_POLICY_OPTIONS, type TableView } from './session';
-import { closeOnEscape } from './modalFocus';
+import { closeOnEscape, containTabFocus } from './modalFocus';
 
 type ModalTab = 'seats' | 'clone';
 
@@ -45,6 +45,29 @@ const SEAT_OPTIONS: readonly { value: `${SeatNumber}`; label: string }[] = SEAT_
   value: `${String(seat)}` as `${SeatNumber}`,
   label: `Seat ${String(seat)}`,
 }));
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'area[href]',
+  'button:not(:disabled)',
+  'input:not([type="hidden"]):not(:disabled)',
+  'select:not(:disabled)',
+  'textarea:not(:disabled)',
+  'iframe',
+  'object',
+  'embed',
+  '[contenteditable="true"]',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
+function visibleFocusablesIn(panel: HTMLElement | null): HTMLElement[] {
+  if (panel === null) return [];
+  return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((element) => {
+    if (element.tabIndex < 0 || element.closest('[hidden], [inert], [aria-hidden="true"]') !== null) return false;
+    const style = window.getComputedStyle(element);
+    return element.getClientRects().length > 0 && style.visibility !== 'hidden' && style.visibility !== 'collapse';
+  });
+}
 
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 const handsText = (hands: number): string => `${String(hands)} ${hands === 1 ? 'hand' : 'hands'}`;
@@ -165,11 +188,16 @@ export function OpponentLineupModal({ table, onClose }: OpponentLineupModalProps
   const [pasted, setPasted] = useState('');
   const [targetSeat, setTargetSeat] = useState<SeatNumber>(() => firstOpenSeat(table.seatAgents));
   const fileInput = useRef<HTMLInputElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
   const runId = useRef(0);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       closeOnEscape(event, onClose);
+      if (event.key !== 'Tab') return;
+      const panel = dialog.current;
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      containTabFocus(event, visibleFocusablesIn(panel), active, panel);
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -270,14 +298,16 @@ export function OpponentLineupModal({ table, onClose }: OpponentLineupModalProps
   return (
     <div
       className="modal-scrim"
-      onMouseDown={(event) => {
+      onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="lineup-title"
+        tabIndex={-1}
         data-clone-state={clone.status}
         data-lineup-tab={tab}
         className="modal-panel animate-settle p-5 text-chalk sm:p-6"

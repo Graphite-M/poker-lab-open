@@ -378,6 +378,44 @@ describe('SparringSession', () => {
     expect(observed).toBe(true);
     unsubscribe();
   });
+
+  it('reveals the last open-agent bet comparison only after a hand ends', () => {
+    const session = newSession(93, () => Promise.resolve(), 'r16');
+    const unsubscribe = session.subscribe(() => undefined);
+    let finishedWithLearnedBet: TableView | null = null;
+
+    for (let hand = 0; hand < 30 && finishedWithLearnedBet === null; hand += 1) {
+      let view = runUntil(session, heroTurnOrOver);
+      while (!view.finished) {
+        expect(view.finishedHand).toBeNull();
+        const hero = view.heroView;
+        if (hero === null) throw new Error('Expected the hero decision');
+        const action = hero.legal.canCheck
+          ? { type: 'check' as const }
+          : hero.street === 'preflop' && hero.legal.callAmount > 0
+            ? { type: 'call' as const }
+            : { type: 'fold' as const };
+        session.act(action);
+        view = runUntil(session, heroTurnOrOver);
+      }
+      const trace = view.finishedHand?.openAgentBet;
+      if (trace !== null && trace !== undefined && trace.publicObservations > 0) finishedWithLearnedBet = view;
+      if (finishedWithLearnedBet === null) session.nextHand();
+    }
+
+    const trace = finishedWithLearnedBet?.finishedHand?.openAgentBet;
+    expect(trace).not.toBeNull();
+    expect(trace?.seatName).toMatch(/^R16 Open /);
+    expect(trace?.street).toMatch(/^(flop|turn|river)$/);
+    expect(trace?.actualTo).toBeGreaterThan(0);
+    expect(trace?.emptyMemoryTo).toBeGreaterThan(0);
+    expect(trace?.publicObservations).toBeGreaterThan(0);
+    expect(Object.keys(trace ?? {}).sort()).toEqual([
+      'actualTo', 'emptyMemoryTo', 'publicObservations', 'seatName', 'street',
+    ]);
+    expect(finishedWithLearnedBet?.phase).toBe('handFinished');
+    unsubscribe();
+  });
 });
 
 describe('profileToPlay', () => {

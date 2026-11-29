@@ -11,7 +11,7 @@ import { defaultFollowUpQuestion, firstActionQuestion, followUpQuestion, learnin
  */
 
 /** A next step the player may take after the answer. */
-export type CoachOffer = { kind: 'explain' } | { kind: 'sendSummary'; lines: readonly string[] };
+export type CoachOffer = { kind: 'explain' } | { kind: 'sendSummary'; lines: readonly string[] } | { kind: 'retryCloud'; lines: readonly string[] };
 
 export interface HandAnswerInput {
   /** The hand's id: one explanation per hand, saved under it. */
@@ -25,6 +25,8 @@ export interface HandAnswerInput {
   consented: boolean;
   /** The player tapped "Explain this hand" on a routine hand. */
   asked: boolean;
+  /** The player chose to resend this hand after a cloud failure. */
+  retryCloud?: boolean;
 }
 
 export interface HandAnswerDeps {
@@ -65,6 +67,11 @@ export function sendSummaryPreview(facts: HandFacts): string[] {
 }
 
 function offerFor(answer: CoachAnswer<CoachText>, facts: HandFacts, consented: boolean): CoachOffer | null {
+  if (answer.cloudRetryAvailable) {
+    // Real hand histories still need a fresh, explicit choice before the same focus details leave the device again.
+    if (facts.kind === 'imported' && !consented) return null;
+    return { kind: 'retryCloud', lines: sendSummaryPreview(facts) };
+  }
   if (answer.offlineCause === 'routine') return { kind: 'explain' };
   // Before the tap only Gemini Nano may read an imported hand: when it is missing or its focus was rejected, the player may send its focus context.
   if (facts.kind !== 'imported' || consented) return null;
@@ -99,7 +106,7 @@ export async function answerHand(input: HandAnswerInput, deps: HandAnswerDeps, s
   let answer: CoachAnswer<CoachText>;
   try {
     const env = await deps.environment();
-    answer = await explainHand(facts, env, { consented: input.consented, asked: input.asked }, signal);
+    answer = await explainHand(facts, env, { consented: input.consented, asked: input.asked, retryCloud: input.retryCloud }, signal);
   } catch (error) {
     // Leaving the hand stops here; any other failure around the models still gets the rule-book coach.
     if (signal?.aborted === true) throw error;

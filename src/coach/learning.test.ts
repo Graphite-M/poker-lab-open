@@ -27,6 +27,33 @@ describe('follow-up questions stay with the hand lesson', () => {
     }
   });
 
+  it('offers a verified fixed-range river counterfactual on the qualifying Nano demo hands', () => {
+    const offered: Array<{ label: string; answer: string }> = [];
+    for (const item of fixedSyntheticNanoBatch()) {
+      const facts = buildHandFacts(item.record, { kind: 'imported', iterations: 2_000 });
+      const choice = learningQuestionChoices(facts).find((entry) => entry.kind === 'riverPrice');
+      if (choice === undefined) continue;
+      const decision = facts.decisions.find((entry) => entry.step === choice.step);
+      const question = followUpQuestion(facts, choice.id);
+      if (decision?.riverPriceExercise == null || question === null) throw new Error(`${item.label} has no verified river exercise`);
+      offered.push({ label: item.label, answer: question.answer });
+
+      expect(question.answer).toBe(decision.riverPriceExercise.correctAction);
+      expect(question.options.map((option) => option.value).sort()).toEqual(['call', 'fold']);
+      expect(question.context).toContain('keep the same one-opponent range and win-share estimate at every bet size');
+      expect(question.context).toContain(`bet ${String(decision.riverPriceExercise.testBetChips)} chips`);
+      expect(question.explanation).toContain(`${String(decision.winChancePct)}% ×`);
+      expect(question.explanation).toContain(`break-even call price is about ${String(decision.riverPriceExercise.breakEvenCallChips)} chips`);
+      expect(learningChoiceLines(facts).join('\n')).not.toContain(String(decision.riverPriceExercise.testBetChips));
+    }
+
+    expect(offered).toEqual([
+      { label: 'King-eight', answer: 'call' },
+      { label: 'Queen-four', answer: 'fold' },
+      { label: 'Jack-three', answer: 'call' },
+    ]);
+  });
+
   it('offers independent, answerable follow-ups without revealing the call price in their context', () => {
     const facts = nineFiveFacts;
     const focus = lessonDecision(facts) ?? facts.decisions.at(-1);

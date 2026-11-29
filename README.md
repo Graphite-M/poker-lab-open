@@ -1,11 +1,11 @@
-# Poker Lab · Hackathon Edition
+# Poker Lab
 
 Learn when a river call loses chips. Play six-handed hold’em against five local agents, review a completed hand with Gemini, and try the same decision with different cards. The game uses play chips and opens without a player account.
 
 <a href="https://poker-lab-hackathon.web.app/"><img src="./docs/media/open-demo.svg" width="170" height="42" alt="Open live demo" /></a>
 <a href="./src/game/juryAgents.ts"><img src="./docs/media/browse-source.svg" width="164" height="42" alt="Browse source" /></a>
 
-[Walkthrough](#try-it-in-three-minutes) · [Agents](#the-three-open-agents) · [Coach results](docs/COACH.md#verified-in-release-101) · [Local setup](#run-locally)
+[Walkthrough](#try-it-in-three-minutes) · [Agent results](docs/AGENT_RESULTS.md) · [Coach results](docs/COACH.md) · [Local setup](#run-locally)
 
 [![The six-handed R16 Open table on a seven, ace and eight flop, with 35 chips in the pot.](docs/media/open-agents.png)](https://poker-lab-hackathon.web.app/)
 
@@ -27,13 +27,15 @@ Each agent tracks your responses to its bets. The learned model helps choose the
 | R15 Open | A small neural network updates its response estimates as it sees actions. |
 | R16 Open | How reliable a read is at a given price. A run of calls is evidence against expecting raises. |
 
-In a synthetic check at a bet of 25 into 20, R16 Open estimated an 8.00% raise chance before observing play, and 1.68% after 240 calls at that price. Replay it with `pnpm exec tsx scripts/agent-check.ts`. This measures a change in the agent’s estimate on one fixed example.
+After a hand with a qualifying Open bet, the table shows how much the agent actually bet and what it would have bet with empty memory. Both amounts can be the same. For a repeatable check of its prediction, run `pnpm exec tsx scripts/agent-check.ts`. R16 Open’s estimated raise chance on a bet of 25 into 20 fell from 8.00% to 1.68% after 240 calls at that price.
 
-[Agent implementation](src/game/juryAgents.ts) · [Practice exercise generator](docs/SHOWDOWN_PRACTICE.md)
+All three Open agents earned more chips than fixed Solid in two simulations on matched deals. R16 Open gained 8.81 big blinds per 100 hands in the first field and 11.62 in the second. Its observations changed the chosen opening bet in 0 of 260 and 10 of 726 opportunities, respectively. [All four strategies, uncertainty intervals and replay instructions](docs/AGENT_RESULTS.md)
+
+[Agent implementation](src/game/juryAgents.ts) · [Practice exercise generator](docs/SHOWDOWN_PRACTICE.md) · [River call exercise](docs/RIVER_PRICE.md)
 
 ## Run locally
 
-For the prebuilt version, [download the game](https://github.com/Graphite-M/poker-lab-hackathon/releases/download/v1.0.1/Poker-Lab-Hackathon.zip), extract it and follow **PLAY.md**.
+For the prebuilt version, [download Poker Lab](https://github.com/Graphite-M/poker-lab-open/releases/latest/download/Poker-Lab.zip), extract it and follow **PLAY.md**.
 
 To build from source, install Node.js 22.12 or newer and pnpm 10.22. From a fresh clone run:
 

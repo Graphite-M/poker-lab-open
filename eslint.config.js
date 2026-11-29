@@ -4,7 +4,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules'] },
+  { ignores: ['dist', 'node_modules', 'outputs/', 'reports/'] },
   js.configs.recommended,
   { files: ['scripts/**/*.mjs'], languageOptions: { globals: globals.node } },
   ...tseslint.configs.strict,
@@ -24,5 +24,9 @@ export default tseslint.config(
     // Reproducible CLI benchmark scripts print result tables to stdout.
     files: ['scripts/**/*.ts'],
     rules: { 'no-console': 'off' },
+  },
+  {
+    files: ['scripts/open-arena.ts', 'scripts/open-field/run.ts'],
+    rules: { 'no-underscore-dangle': ['error', { allowFunctionParams: true }] },
   },
 );

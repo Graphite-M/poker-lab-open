@@ -17,6 +17,7 @@ import { BOTS, decide, type StyleId, type StyleProfile } from '../../game/bots';
 import {
   createOpenAgentMemory,
   decideOpenAgent,
+  type OpenAgentDecisionAudit,
   observeOpenAgentAction,
   type OpenAgentMemory,
   type OpenAgentVersion,
@@ -86,6 +87,15 @@ export interface SeatView {
 export interface FinishedHand {
   record: HandRecord;
   agentRead: { summary: AdaptationSummary; tendencies: HeroTendencies } | null;
+  openAgentBet: OpenAgentBetTrace | null;
+}
+
+export interface OpenAgentBetTrace {
+  seatName: string;
+  street: Exclude<Street, 'preflop'>;
+  actualTo: number;
+  emptyMemoryTo: number;
+  publicObservations: number;
 }
 
 export interface TableView {
@@ -188,6 +198,7 @@ export class SparringSession {
   private policyMemories: OpenAgentMemory[];
   private policyResponses: number[];
   private policyDecisions = 0;
+  private handOpenAgentBet: OpenAgentBetTrace | null = null;
   private tendenciesState: HeroTendencies = createHeroTendencies();
   private view: TableView;
   private readonly persistSettings: boolean;
@@ -260,6 +271,7 @@ export class SparringSession {
     this.policyMemories = this.newPolicyMemories(this.policyState);
     this.policyResponses = Array(OPPONENT_SEAT_COUNT).fill(0) as number[];
     this.policyDecisions = 0;
+    this.handOpenAgentBet = null;
     this.publish();
     this.schedule();
   }
@@ -295,6 +307,7 @@ export class SparringSession {
     this.handNumber += 1;
     this.review = [];
     this.finishedHand = null;
+    this.handOpenAgentBet = null;
     this.hand = this.deal();
     this.publish();
     this.schedule();
@@ -324,6 +337,7 @@ export class SparringSession {
     this.policyMemories = this.newPolicyMemories(this.policyState);
     this.policyResponses = Array(OPPONENT_SEAT_COUNT).fill(0) as number[];
     this.policyDecisions = 0;
+    this.handOpenAgentBet = null;
     if (this.persistSettings) saveSeatLineup(this.agentsState);
     this.redealForLineupChange();
   }
@@ -354,6 +368,7 @@ export class SparringSession {
     }
     this.review = [];
     this.finishedHand = null;
+    this.handOpenAgentBet = null;
     this.problem = null;
     this.hand = this.deal();
     this.publish();
@@ -450,7 +465,26 @@ export class SparringSession {
     if (this.policyState !== 'style' && config.kind === 'preset') {
       if (heroCanRespond && memory !== undefined) {
         this.policyDecisions += 1;
-        action = decideOpenAgent(this.policyState, view, this.rng, memory);
+        const audits: OpenAgentDecisionAudit[] = [];
+        action = decideOpenAgent(this.policyState, view, this.rng, memory, (nextAudit) => {
+          audits.push(nextAudit);
+        });
+        const audit = audits[0];
+        if (action.type === 'bet' && view.currentBet === 0 && audit !== undefined) {
+          const actualTo = action.to;
+          const emptyMemoryTo = audit.emptyMemoryAction.to;
+          const street = view.street;
+          const seatName = this.hand.seats[seat]?.name;
+          if (actualTo !== undefined && emptyMemoryTo !== undefined && street !== 'preflop' && seatName !== undefined) {
+            this.handOpenAgentBet = {
+              seatName,
+              street,
+              actualTo,
+              emptyMemoryTo,
+              publicObservations: this.policyResponses[seat - 1] ?? 0,
+            };
+          }
+        }
       } else {
         action = decide(BOTS.solid, view, this.rng);
       }
@@ -472,6 +506,7 @@ export class SparringSession {
       agentRead: this.adaptiveState && this.policyState === 'style'
         ? { summary: summarizeAdaptation(this.tendenciesState, true), tendencies: { ...this.tendenciesState } }
         : null,
+      openAgentBet: this.handOpenAgentBet,
     };
     this.persist(record).catch((error: unknown) => {
       this.problem = `Could not save hand: ${reasonOf(error)}`;

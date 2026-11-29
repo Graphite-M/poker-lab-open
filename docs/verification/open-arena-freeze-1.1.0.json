@@ -1,0 +1,322 @@
+{
+  "schemaVersion": 1,
+  "repositoryHeadAtFreeze": "d37a5c80a3ef29f8abbdc25772a5a87d3784fdd1",
+  "worktreeHadChanges": true,
+  "frozenAt": "2026-11-29T09:02:20.644Z",
+  "protocolSha256": "c41e36aa595f6b7e96c1ab0005f27af3d73925c7114715a1fd37134e6420e653",
+  "sourceSha256": {
+    "scripts/open-arena.ts": "2979ce0db8947987f7ee9e93a68adcc718d6c77b53c38c4a66a5c335837098ef",
+    "scripts/open-arena/frozen-juryAgents-v1.0.1.ts": "41654083a9a0b7adbaec015dfced72b9b58bb4d6d9028bd30254a617cc38512f",
+    "src/game/bots.ts": "5655adafc744699205bdb4e50de288f3719fa4c9fd7f2eb17e5de3fd010548df",
+    "src/game/engine.ts": "fd0dd688f8b67f01600873ec5e994d62ee0a96d1db3e75714c533f40992c6c69",
+    "src/core/cards.ts": "da6f003beefa98b466e6e00fd6eb02ccacbf61745dd662800fd9476b2f5ed60a",
+    "src/core/evaluate.ts": "59699029ae927998cf47ac1554887207bf291d1121ff5d009d056e7969d72d04",
+    "src/core/equity.ts": "2971970f0321580f1cc320ff673ec42b29e70dc1c94dbc5b4cc48feacb9b5cfd",
+    "docs/OPEN_ARENA.md": "c41e36aa595f6b7e96c1ab0005f27af3d73925c7114715a1fd37134e6420e653",
+    "tagged-public-juryAgents.ts": "d37f4d5bd5d9837ac6dfc3f0e7d29a77111039cd08e1a0cc7e3fffee00eed512"
+  },
+  "constants": {
+    "baseSeed": 1330660686,
+    "sessionReplicatesPerProfile": 10,
+    "handsPerSession": 300,
+    "bootstrapReplicates": 10000,
+    "bootstrapSeed": 1397312853,
+    "arms": [
+      "fixed-solid",
+      "r14-open",
+      "r15-open",
+      "r16-open"
+    ],
+    "focalProfiles": [
+      "station",
+      "rock",
+      "maniac",
+      "solid"
+    ],
+    "stackBigBlinds": 100,
+    "smallBlind": 5,
+    "bigBlind": 10
+  },
+  "sessions": [
+    {
+      "id": "station-01",
+      "group": "station",
+      "focalProfile": "station",
+      "replicate": 0,
+      "seed": 299667128
+    },
+    {
+      "id": "station-02",
+      "group": "station",
+      "focalProfile": "station",
+      "replicate": 1,
+      "seed": 696465345
+    },
+    {
+      "id": "station-03",
+      "group": "station",
+      "focalProfile": "station",
+      "replicate": 2,
+      "seed": 3367266005
+    },
+    {
+      "id": "station-04",
+      "group": "station",
+      "focalProfile": "station",
+      "replicate": 3,
+      "seed": 1167887317
+    },
+    {
+      "id": "station-05",
+      "group": "station",
+      "focalProfile": "station",
+      "replicate": 4,
+      "seed": 292216801
+    },
+    {
+      "id": "station-06",
+      "group": "station",
+      "focalProfile": "station",
+      "replicate": 5,
+      "seed": 2015780444
+    },
+    {
+      "id": "station-07",
+      "group": "station",
+      "focalProfile": "station",
+      "replicate": 6,
+      "seed": 3204854143
+    },
+    {
+      "id": "station-08",
+      "group": "station",
+      "focalProfile": "station",
+      "replicate": 7,
+      "seed": 2551029684
+    },
+    {
+      "id": "station-09",
+      "group": "station",
+      "focalProfile": "station",
+      "replicate": 8,
+      "seed": 1171154945
+    },
+    {
+      "id": "station-10",
+      "group": "station",
+      "focalProfile": "station",
+      "replicate": 9,
+      "seed": 3435875304
+    },
+    {
+      "id": "rock-01",
+      "group": "rock",
+      "focalProfile": "rock",
+      "replicate": 0,
+      "seed": 1861122256
+    },
+    {
+      "id": "rock-02",
+      "group": "rock",
+      "focalProfile": "rock",
+      "replicate": 1,
+      "seed": 3875523848
+    },
+    {
+      "id": "rock-03",
+      "group": "rock",
+      "focalProfile": "rock",
+      "replicate": 2,
+      "seed": 1800005985
+    },
+    {
+      "id": "rock-04",
+      "group": "rock",
+      "focalProfile": "rock",
+      "replicate": 3,
+      "seed": 526087847
+    },
+    {
+      "id": "rock-05",
+      "group": "rock",
+      "focalProfile": "rock",
+      "replicate": 4,
+      "seed": 4123994740
+    },
+    {
+      "id": "rock-06",
+      "group": "rock",
+      "focalProfile": "rock",
+      "replicate": 5,
+      "seed": 2385709677
+    },
+    {
+      "id": "rock-07",
+      "group": "rock",
+      "focalProfile": "rock",
+      "replicate": 6,
+      "seed": 2099557325
+    },
+    {
+      "id": "rock-08",
+      "group": "rock",
+      "focalProfile": "rock",
+      "replicate": 7,
+      "seed": 3404365107
+    },
+    {
+      "id": "rock-09",
+      "group": "rock",
+      "focalProfile": "rock",
+      "replicate": 8,
+      "seed": 673543618
+    },
+    {
+      "id": "rock-10",
+      "group": "rock",
+      "focalProfile": "rock",
+      "replicate": 9,
+      "seed": 3429762710
+    },
+    {
+      "id": "maniac-01",
+      "group": "maniac",
+      "focalProfile": "maniac",
+      "replicate": 0,
+      "seed": 1616519627
+    },
+    {
+      "id": "maniac-02",
+      "group": "maniac",
+      "focalProfile": "maniac",
+      "replicate": 1,
+      "seed": 3391810146
+    },
+    {
+      "id": "maniac-03",
+      "group": "maniac",
+      "focalProfile": "maniac",
+      "replicate": 2,
+      "seed": 1620160790
+    },
+    {
+      "id": "maniac-04",
+      "group": "maniac",
+      "focalProfile": "maniac",
+      "replicate": 3,
+      "seed": 174881294
+    },
+    {
+      "id": "maniac-05",
+      "group": "maniac",
+      "focalProfile": "maniac",
+      "replicate": 4,
+      "seed": 1195677634
+    },
+    {
+      "id": "maniac-06",
+      "group": "maniac",
+      "focalProfile": "maniac",
+      "replicate": 5,
+      "seed": 3205477172
+    },
+    {
+      "id": "maniac-07",
+      "group": "maniac",
+      "focalProfile": "maniac",
+      "replicate": 6,
+      "seed": 2120858794
+    },
+    {
+      "id": "maniac-08",
+      "group": "maniac",
+      "focalProfile": "maniac",
+      "replicate": 7,
+      "seed": 2615513928
+    },
+    {
+      "id": "maniac-09",
+      "group": "maniac",
+      "focalProfile": "maniac",
+      "replicate": 8,
+      "seed": 1053667930
+    },
+    {
+      "id": "maniac-10",
+      "group": "maniac",
+      "focalProfile": "maniac",
+      "replicate": 9,
+      "seed": 2800118038
+    },
+    {
+      "id": "solid-01",
+      "group": "solid",
+      "focalProfile": "solid",
+      "replicate": 0,
+      "seed": 2500849730
+    },
+    {
+      "id": "solid-02",
+      "group": "solid",
+      "focalProfile": "solid",
+      "replicate": 1,
+      "seed": 1429557669
+    },
+    {
+      "id": "solid-03",
+      "group": "solid",
+      "focalProfile": "solid",
+      "replicate": 2,
+      "seed": 1239163448
+    },
+    {
+      "id": "solid-04",
+      "group": "solid",
+      "focalProfile": "solid",
+      "replicate": 3,
+      "seed": 2609272630
+    },
+    {
+      "id": "solid-05",
+      "group": "solid",
+      "focalProfile": "solid",
+      "replicate": 4,
+      "seed": 754299168
+    },
+    {
+      "id": "solid-06",
+      "group": "solid",
+      "focalProfile": "solid",
+      "replicate": 5,
+      "seed": 161753437
+    },
+    {
+      "id": "solid-07",
+      "group": "solid",
+      "focalProfile": "solid",
+      "replicate": 6,
+      "seed": 1779022760
+    },
+    {
+      "id": "solid-08",
+      "group": "solid",
+      "focalProfile": "solid",
+      "replicate": 7,
+      "seed": 3283988013
+    },
+    {
+      "id": "solid-09",
+      "group": "solid",
+      "focalProfile": "solid",
+      "replicate": 8,
+      "seed": 2294982249
+    },
+    {
+      "id": "solid-10",
+      "group": "solid",
+      "focalProfile": "solid",
+      "replicate": 9,
+      "seed": 2332670420
+    }
+  ]
+}

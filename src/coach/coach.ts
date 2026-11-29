@@ -81,6 +81,9 @@ export interface CoachAnswer<Content> {
   offlineCause: OfflineCause | null;
   /** How a model's answer was reached when the first try failed ("… was busy; … answered on try 2."); null otherwise. */
   routeNote: string | null;
+  /** A cloud request failed; the screen may offer one fresh, player-chosen request. */
+  /** Optional for answers saved by earlier app versions. */
+  cloudRetryAvailable?: boolean;
   /** When this answer was saved, for an answer reused from an earlier visit to the hand; null for a fresh one. */
   savedAt: number | null;
   latencyMs: number;
@@ -157,7 +160,7 @@ export function answerDeadlines(input: DeadlineInput, timeouts: CoachTimeouts = 
 /** No model call is started with less time than this left. */
 const MIN_CALL_MS = 1_000;
 
-/** Calls per answer at most: Gemini Nano, the routed model and its two retries, one extra model. */
+/** Calls per answer at most: Gemini Nano, a routed cloud model with two short retries, and one extra model. */
 const MAX_MODEL_CALLS = 5;
 
 /** A model that has not answered in time. */
@@ -262,6 +265,8 @@ interface TaskSpec<Content> extends Wording {
   /** A hand with nothing a model could add: the rule-book coach answers and no model is asked. */
   routine: boolean;
   consented: boolean;
+  /** A player explicitly chose to resend the same facts after a failed cloud request. */
+  retryCloud?: boolean;
   format: ReplyFormat;
   offline: Content;
   fromValues: (values: Record<string, string>) => Content;
@@ -279,10 +284,9 @@ interface Attempt {
 /**
  * Runs one answer through the model chain, all within the answer's deadline (`answerDeadlines`):
  * the routed call (Gemini Nano first in a device-preferring mode, in its shorter wording); after a Gemini Nano failure, the
- * routed cloud model; a busy cloud model (5xx, or 429 with a short RetryInfo) again after about 1.5 s
- * and 4 s; one other allowed cloud model when the routed one stayed busy or ran out of quota; then
- * the rule-book coach. Retries are `only_in_cloud`, so Gemini Nano never runs twice. A reply that
- * fails the verifier is never shown and is not asked again.
+ * routed cloud model; a busy cloud model again after a short wait; one other allowed cloud model when the routed one stayed busy
+ * or ran out of quota; then the rule-book coach. Access and App Check refusals stop the chain. A player may choose a fresh
+ * request from the answer screen. A reply that fails the verifier is never shown and is not asked again.
  */
 async function runTask<Content>(spec: TaskSpec<Content>, env: CoachEnvironment, signal?: AbortSignal): Promise<CoachAnswer<Content>> {
   const now = env.now ?? Date.now;
@@ -295,6 +299,7 @@ async function runTask<Content>(spec: TaskSpec<Content>, env: CoachEnvironment, 
     model: string | null,
     verification: VerificationResult | null,
     routeNote: string | null = null,
+    cloudRetryAvailable = false,
   ): CoachAnswer<Content> => ({
     content,
     source,
@@ -302,21 +307,32 @@ async function runTask<Content>(spec: TaskSpec<Content>, env: CoachEnvironment, 
     fallbackReason: null,
     offlineCause: null,
     routeNote,
+    cloudRetryAvailable,
     savedAt: null,
     verification,
     latencyMs: Math.max(0, now() - started),
   });
-  const offline = (cause: OfflineCause, reason: string, verification: VerificationResult | null = null): CoachAnswer<Content> => ({
-    ...answer(spec.offline, 'offline', null, verification),
+  const offline = (
+    cause: OfflineCause,
+    reason: string,
+    verification: VerificationResult | null = null,
+    cloudRetryAvailable = false,
+  ): CoachAnswer<Content> => ({
+    ...answer(spec.offline, 'offline', null, verification, null, cloudRetryAvailable),
     fallbackReason: reason,
     offlineCause: cause,
   });
 
   const online = env.online();
   const cloudReady = env.cloudReady ?? env.port !== null;
+  const cloudMode = spec.task === 'tableHand' ? env.policy.tableHandMode : env.policy.reviewMode;
+  const retryCloudAllowed = spec.retryCloud === true && env.policy.enabled && cloudMode !== 'only_on_device';
+  const policy = retryCloudAllowed
+    ? { ...env.policy, tableHandMode: 'only_in_cloud' as const, reviewMode: 'only_in_cloud' as const }
+    : env.policy;
   const route = resolveRoute({
     task: spec.task,
-    policy: env.policy,
+    policy,
     aiReady: cloudReady,
     localDeviceApi: env.localDeviceApi ?? false,
     online,
@@ -357,6 +373,7 @@ async function runTask<Content>(spec: TaskSpec<Content>, env: CoachEnvironment, 
   const resting = (): Set<string> => env.cloudRest?.resting(now()) ?? new Set<string>();
   const cloudCalls = new Map<string, number>();
   const notes: string[] = [];
+  let cloudRetryAvailable = false;
   let extraModel: string | null = null;
   let calls = 0;
 
@@ -434,13 +451,13 @@ async function runTask<Content>(spec: TaskSpec<Content>, env: CoachEnvironment, 
         return offline('rejected', `${earlier} ${label}'s answer was rejected: ${describeProblem(parsed.problem)}.`.trim(), {
           passed: false,
           problems: [parsed.problem],
-        });
+        }, reply.source === 'in_cloud');
       }
       const content = spec.fromValues(parsed.values);
       const verification = spec.check(content, words.lines);
       const firstProblem = verification.problems[0];
       if (firstProblem !== undefined) {
-        return offline('rejected', `${earlier} ${label}'s answer was rejected: ${describeProblem(firstProblem)}.`.trim(), verification);
+        return offline('rejected', `${earlier} ${label}'s answer was rejected: ${describeProblem(firstProblem)}.`.trim(), verification, reply.source === 'in_cloud');
       }
       const model = reply.source === 'in_cloud' ? current.cloudModel : null;
       const tries = model === null ? 1 : (cloudCalls.get(model) ?? 1);
@@ -459,7 +476,10 @@ async function runTask<Content>(spec: TaskSpec<Content>, env: CoachEnvironment, 
       }
       logCoachWarning(`${spec.task}: ${describeFailure(failure)}`, error);
     }
-    if (failure.place === 'in_cloud') cloudCalls.set(failure.cloudModel, (cloudCalls.get(failure.cloudModel) ?? 0) + 1);
+    if (failure.place === 'in_cloud') {
+      cloudRetryAvailable = true;
+      cloudCalls.set(failure.cloudModel, (cloudCalls.get(failure.cloudModel) ?? 0) + 1);
+    }
     if (failure.restMs !== null) env.cloudRest?.rest(failure.cloudModel, now() + failure.restMs);
     if (restsDevice(failure)) env.deviceRest?.rest(describeFailure(failure));
     notes.push(describeFailure(failure));
@@ -471,7 +491,7 @@ async function runTask<Content>(spec: TaskSpec<Content>, env: CoachEnvironment, 
 
   const cause: OfflineCause = route.mode === 'only_on_device' ? 'deviceMissing' : 'failed';
   const said = foldRepeatedNotes(notes).join(' ');
-  return offline(cause, `${said === '' ? 'No time was left to ask the AI.' : said} ${spec.offlineTail}`);
+  return offline(cause, `${said === '' ? 'No time was left to ask the AI.' : said} ${spec.offlineTail}`, null, cloudRetryAvailable);
 }
 
 /** A rule-book answer made outside the model chain, for an unexpected failure around it. */
@@ -483,6 +503,7 @@ export function ruleBookAnswer<Content>(content: Content, reason: string | null)
     fallbackReason: reason,
     offlineCause: reason === null ? null : 'failed',
     routeNote: null,
+    cloudRetryAvailable: false,
     savedAt: null,
     latencyMs: 0,
     verification: null,
@@ -516,6 +537,8 @@ export interface ExplainOptions {
   consented?: boolean;
   /** The player asked for this hand to be explained: a routine hand then gets a model too. */
   asked?: boolean;
+  /** The player chose to resend this hand after a cloud failure. */
+  retryCloud?: boolean;
 }
 
 /**
@@ -545,6 +568,7 @@ export function explainHand(
             ? 'The rule-book coach explained this one; no cloud answer was available.'
             : 'Imported hands stay on your device, so the rule-book coach explained this one.',
       consented: options.consented === true,
+      retryCloud: options.retryCloud === true,
       routine: options.asked !== true && options.consented !== true && isRoutineHand(facts),
       lines,
       systemInstruction: HAND_SYSTEM_INSTRUCTION,
@@ -568,7 +592,7 @@ export function explainHand(
 export function reviewSession(
   aggregate: SessionAggregate,
   env: CoachEnvironment,
-  options: { consented: boolean },
+  options: { consented: boolean; retryCloud?: boolean },
   signal?: AbortSignal,
 ): Promise<CoachAnswer<StudyPlan>> {
   const lines = aggregateLines(aggregate);
@@ -578,6 +602,7 @@ export function reviewSession(
       routine: false,
       offlineTail: 'The rule-book coach wrote this plan.',
       consented: options.consented,
+      retryCloud: options.retryCloud === true,
       lines,
       systemInstruction: REVIEW_SYSTEM_INSTRUCTION,
       prompt: reviewPrompt(lines),

@@ -20,6 +20,7 @@ export type FailureKind =
   | 'busy'
   | 'quota'
   | 'appCheck'
+  | 'unauthorized'
   | 'denied'
   | 'notEnabled'
   | 'network'
@@ -136,6 +137,24 @@ export function deadlineFailure(place: AttemptPlace, cloudModel: string, deadlin
   return { ...base(place, cloudModel, null), kind: 'deadline', retrySameAfterMs: null, tryAnotherModel: true, deadlineMs };
 }
 
+/** An HTTP status alone does not identify an App Check failure. Require an explicit attestation signal. */
+function isAppCheckFailure(facts: ErrorFacts): boolean {
+  if (/\bapp[\s_-]*check\b|\bapp attestation failed\b|\bapp attestation (?:was )?(?:rejected|invalid)\b/i.test(facts.message)) {
+    return true;
+  }
+  return facts.details.some((detail) => {
+    if (typeof detail !== 'object' || detail === null) return false;
+    const reason = textOf(Reflect.get(detail, 'reason'));
+    const domain = textOf(Reflect.get(detail, 'domain'));
+    const metadata = Reflect.get(detail, 'metadata');
+    const metadataText = typeof metadata === 'object' && metadata !== null
+      ? Object.values(metadata as Record<string, unknown>).map(textOf).join(' ')
+      : '';
+    return /APP[_ -]?CHECK|APP[_ -]?ATTESTATION|ATTESTATION[_ -]?(?:FAILED|INVALID|REJECTED)/i.test(`${reason} ${metadataText}`)
+      || /firebaseappcheck\.googleapis\.com/i.test(domain);
+  });
+}
+
 /** What a thrown error means, by where it ran. */
 export function classifyModelError(facts: ErrorFacts, place: AttemptPlace, cloudModel: string): ModelFailure {
   const status = facts.status;
@@ -156,10 +175,11 @@ export function classifyModelError(facts: ErrorFacts, place: AttemptPlace, cloud
     return { ...common, kind: 'quota', retrySameAfterMs: null, tryAnotherModel: true, restMs, quotaWindow: window };
   }
   if (status !== null && status >= 500) return { ...common, kind: 'busy', retrySameAfterMs: 0, tryAnotherModel: true };
-  if (status === 401 || status === 403) {
-    const kind = /app ?check/i.test(facts.message) ? 'appCheck' : 'denied';
-    return { ...common, kind, retrySameAfterMs: null, tryAnotherModel: false };
+  if ((status === 401 || status === 403) && isAppCheckFailure(facts)) {
+    return { ...common, kind: 'appCheck', retrySameAfterMs: null, tryAnotherModel: false };
   }
+  if (status === 401) return { ...common, kind: 'unauthorized', retrySameAfterMs: null, tryAnotherModel: false };
+  if (status === 403) return { ...common, kind: 'denied', retrySameAfterMs: null, tryAnotherModel: false };
   if (status === 404) return { ...common, kind: 'notFound', retrySameAfterMs: null, tryAnotherModel: true };
   if (status !== null) return { ...common, kind: 'other', retrySameAfterMs: null, tryAnotherModel: true };
   if (facts.code === 'response-error') return { ...common, kind: 'blocked', retrySameAfterMs: null, tryAnotherModel: true };
@@ -184,9 +204,11 @@ export function describeFailure(failure: ModelFailure): string {
     case 'quota':
       return `${name} has used its free requests ${failure.quotaWindow === 'daily' ? 'for today' : 'for now'}.`;
     case 'appCheck':
-      return "The app's security check (App Check) was refused, so the AI was not asked again.";
+      return 'Firebase App Check rejected this cloud request. No automatic retry was sent.';
+    case 'unauthorized':
+      return 'The cloud service did not authorize this request. No automatic retry was sent.';
     case 'denied':
-      return `${name} refused this app's request.`;
+      return 'The cloud service denied this request. No automatic retry was sent.';
     case 'notEnabled':
       return 'Firebase AI Logic is not switched on for this project.';
     case 'network':

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AIError, AIErrorCode } from 'firebase/ai';
 import { HandAnswerCache, isSavedHandAnswer, type AnswerStorage, type SavedHandAnswer } from './answerCache';
 import { isRoutineHand, type CoachEnvironment, type ModelCall, type ModelPort, type ModelReply } from './coach';
 import { buildHandFacts } from './facts';
@@ -317,7 +318,7 @@ describe('an imported hand whose Gemini Nano selection was rejected', () => {
     expect(result.offer?.kind).toBe('sendSummary');
   });
 
-  it('offers nothing more once the player has already sent the summary', async () => {
+  it('offers a fresh hand-details choice after the cloud refuses the sent summary', async () => {
     const env = nanoEnvironment({ source: 'in_cloud', text: rejected.text });
     const result = await answerHand(
       { key: foldHand.id, build: buildImported, consented: true, asked: true },
@@ -325,7 +326,8 @@ describe('an imported hand whose Gemini Nano selection was rejected', () => {
     );
     expect(env.calls[0]?.mode).toBe('only_in_cloud');
     expect(result.answer.offlineCause).toBe('rejected');
-    expect(result.offer).toBeNull();
+    expect(result.answer.cloudRetryAvailable).toBe(true);
+    expect(result.offer?.kind).toBe('retryCloud');
   });
 });
 
@@ -362,5 +364,43 @@ describe('while a model is asked', () => {
       { answers: new HandAnswerCache(storage), environment: env.environment, onDraft: (draft) => drafts.push(draft) },
     );
     expect(drafts).toEqual([]);
+  });
+});
+
+describe('explicit cloud retry after a refused request', () => {
+  it('shows a fresh send choice and repeats the same imported-hand focus only after that choice', async () => {
+    const imported = { ...record, source: 'import' as const };
+    const build = (savedRead: Parameters<typeof buildHandFacts>[1]['savedRead']) =>
+      buildHandFacts(imported, { kind: 'imported', iterations: 200, savedRead });
+    const facts = build(undefined);
+    const calls: ModelCall[] = [];
+    const steps: (ModelReply | Error)[] = [
+      new AIError(AIErrorCode.FETCH_ERROR, 'App attestation failed.', { status: 403, statusText: '', errorDetails: [] }),
+      reply,
+    ];
+    const port: ModelPort = (call) => {
+      calls.push(call);
+      const next = steps.shift();
+      if (next === undefined) return Promise.reject(new Error('unexpected generation'));
+      return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
+    };
+    const environment = () => Promise.resolve({ port, policy: DEFAULT_COACH_POLICY, online: () => true });
+    const answers = new HandAnswerCache(null);
+    const input = { key: imported.id, build, consented: true, asked: false };
+
+    const refused = await answerHand(input, { answers, environment });
+    expect(calls).toHaveLength(1);
+    expect(refused.answer.cloudRetryAvailable).toBe(true);
+    expect(refused.offer?.kind).toBe('retryCloud');
+
+    const accepted = await answerHand({ ...input, asked: true, retryCloud: true }, { answers, environment });
+    expect(calls).toHaveLength(2);
+    expect(calls.map((call) => call.mode)).toEqual(['only_in_cloud', 'only_in_cloud']);
+    expect(calls[0]?.prompt).toBe(calls[1]?.prompt);
+    expect(accepted.answer.source).toBe('in_cloud');
+    expect(accepted.offer).toBeNull();
+    for (const line of sendSummaryPreview(facts)) {
+      if (!line.startsWith('First check ID: ')) expect(calls[1]?.prompt).toContain(line);
+    }
   });
 });

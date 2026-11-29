@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { recordHand } from '../game/record';
-import { call, fold, play, raiseTo, stackedDeck, table } from '../game/testSupport';
+import { call, check, fold, play, raiseTo, stackedDeck, table } from '../game/testSupport';
 import { buildHandFacts, seedFrom, toChips } from './facts';
+import { riverBreakEvenCallAmountChips, riverCallValueChips } from './riverPrice';
 import { sampleTableHand } from './sampleHand';
 import { deviceFactLines, factLines } from './wording';
 
@@ -144,6 +145,58 @@ describe('chip cost', () => {
     expect(folded).toMatchObject({ street: 'flop', played: 'fold', plan: 'raise', matched: false });
     expect(folded?.chipCost).toBeNull();
     expect(folded?.chipsAtStake).toBeGreaterThan(0);
+  });
+});
+
+describe('river price counterfactual', () => {
+  function riverPriceHand(stacks = [1000, 1000]) {
+    const hand = table(stacks, {
+      deck: stackedDeck(['Qs Qc', 'Ac Kc'], 'Ah 7c 2s 4h 5d'),
+    });
+    play(hand, [raiseTo(150), call, check, check, check, check, { type: 'bet', to: 100 }, fold]);
+    return recordHand(hand, 0, 'river-price-example', 0);
+  }
+
+  it('offers an answerable heads-up river decision using a legal alternate bet and the displayed range', () => {
+    const facts = buildHandFacts(riverPriceHand(), { kind: 'table', iterations: 2_000 });
+    const river = facts.decisions.at(-1);
+
+    expect(river).toMatchObject({
+      street: 'river',
+      opponentsLeft: 1,
+      oddsBasis: { kind: 'bet', river: true, raise: false, others: 0 },
+    });
+    if (river?.riverPriceExercise == null) throw new Error('the legal river price example was not offered');
+    const exercise = river.riverPriceExercise;
+    const potBeforeBet = river.potChips - river.toCallChips;
+    expect(exercise.breakEvenCallChips).toBe(riverBreakEvenCallAmountChips(potBeforeBet, river.winChancePct));
+    expect(exercise.testBetChips).toBeGreaterThan(10);
+    expect(exercise.testBetChips).toBeLessThan(river.toCallChips);
+    expect(exercise.callValueChips).toBeCloseTo(riverCallValueChips(potBeforeBet, exercise.testBetChips, river.winChancePct));
+    expect(exercise.correctAction).toBe(exercise.callValueChips > 0 ? 'call' : 'fold');
+  });
+
+  it('withholds the exercise from a multiway river, an all-in bet and a river raise after hero invested', () => {
+    const multiway = table([1000, 1000, 1000], {
+      deck: stackedDeck(['Qs Qc', 'Ac Kc', 'Jh Ts'], 'Ah 7c 2s 4h 5d'),
+    });
+    play(multiway, [raiseTo(150), call, call, check, check, check, check, check, check, { type: 'bet', to: 100 }, call, fold]);
+    const multiwayFacts = buildHandFacts(recordHand(multiway, 0, 'river-multiway', 0), { kind: 'table', iterations: 200 });
+    expect(multiwayFacts.decisions.at(-1)?.riverPriceExercise).toBeNull();
+
+    const allIn = table([400, 400], {
+      deck: stackedDeck(['Qs Qc', 'Ac Kc'], 'Ah 7c 2s 4h 5d'),
+    });
+    play(allIn, [raiseTo(30), call, check, check, check, check, { type: 'bet', to: 370 }, fold]);
+    const allInFacts = buildHandFacts(recordHand(allIn, 0, 'river-all-in', 0), { kind: 'table', iterations: 200 });
+    expect(allInFacts.decisions.at(-1)?.riverPriceExercise).toBeNull();
+
+    const raised = table([1000, 1000], {
+      deck: stackedDeck(['Qs Qc', 'Ac Kc'], 'Ah 7c 2s 4h 5d'),
+    });
+    play(raised, [raiseTo(150), call, check, check, check, check, { type: 'bet', to: 100 }, raiseTo(250), raiseTo(500), fold]);
+    const raisedFacts = buildHandFacts(recordHand(raised, 0, 'river-raise', 0), { kind: 'table', iterations: 200 });
+    expect(raisedFacts.decisions.at(-1)?.riverPriceExercise).toBeNull();
   });
 });
 

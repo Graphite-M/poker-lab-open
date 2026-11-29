@@ -81,7 +81,7 @@ describe('explainHand', () => {
     expect(answer.fallbackReason).toBe("Gemini Nano's answer was rejected: the AI reply was unusable (reply is not JSON).");
   });
 
-  it('falls back to the rule-book coach in plain words when the cloud refuses the request', async () => {
+  it('describes a generic cloud 403 as a denial, not as App Check, and offers one explicit retry', async () => {
     const { port, calls } = fakePort(
       new AIError(
         AIErrorCode.FETCH_ERROR,
@@ -92,8 +92,38 @@ describe('explainHand', () => {
     const answer = await explainHand(facts, { ...env(port), deviceModel: () => 'unavailable' });
     expect(answer.source).toBe('offline');
     expect(calls).toHaveLength(1);
-    expect(answer.fallbackReason).toBe("gemini-3.5-flash-lite refused this app's request. The rule-book coach explained this hand.");
+    expect(answer.fallbackReason).toBe('The cloud service denied this request. No automatic retry was sent. The rule-book coach explained this hand.');
     expect(answer.fallbackReason).not.toMatch(/https?:|\[|AI\/|googleapis/u);
+    expect(answer.cloudRetryAvailable).toBe(true);
+  });
+
+  it('signals the recorded App attestation refusal and does not ask another cloud model', async () => {
+    const appCheck = new AIError(
+      AIErrorCode.FETCH_ERROR,
+      'Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/demo/models/x:generateContent: [403 ] App attestation failed.',
+      { status: 403, statusText: '', errorDetails: [] },
+    );
+    const { port, calls } = fakePort(appCheck);
+    const answer = await explainHand(facts, { ...env(port), deviceModel: () => 'unavailable' });
+
+    expect(answer.fallbackReason).toBe('Firebase App Check rejected this cloud request. No automatic retry was sent. The rule-book coach explained this hand.');
+    expect(answer.cloudRetryAvailable).toBe(true);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('keeps an unclassified 401 separate from App Check and stops automatic generation', async () => {
+    const unauthorized = new AIError(
+      AIErrorCode.FETCH_ERROR,
+      'Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/demo/models/x:generateContent: [401 ] Invalid API key.',
+      { status: 401, statusText: '', errorDetails: [] },
+    );
+    const { port, calls } = fakePort(unauthorized);
+    const answer = await explainHand(facts, { ...env(port), deviceModel: () => 'unavailable' });
+
+    expect(answer.fallbackReason).toBe('The cloud service did not authorize this request. No automatic retry was sent. The rule-book coach explained this hand.');
+    expect(answer.fallbackReason).not.toContain('App Check');
+    expect(calls).toHaveLength(1);
+    expect(answer.cloudRetryAvailable).toBe(true);
   });
 
   it('answers offline when the model does not answer in time, even if it ignores the abort', async () => {
@@ -172,8 +202,9 @@ describe('explainHand', () => {
     expect(answer.source).toBe('offline');
     expect(sourceLabel(answer)).toBe('Rule-book coach · no AI');
     expect(answer.fallbackReason).toBe(
-      "gemini-3.5-flash-lite refused this app's request. The rule-book coach explained this one; no cloud answer was available.",
+      'The cloud service denied this request. No automatic retry was sent. The rule-book coach explained this one; no cloud answer was available.',
     );
+    expect(answer.cloudRetryAvailable).toBe(true);
     expect(answer.fallbackReason).not.toContain('stay on your device');
   });
 
@@ -216,6 +247,36 @@ describe('reviewSession', () => {
     const answer = await reviewSession(aggregate, env(port), { consented: true });
     expect(calls[0]?.mode).toBe('only_in_cloud');
     expect(sourceLabel(answer, 'totals')).toBe('Totals sent to gemini-3.5-flash-lite');
+  });
+
+  it('retries a refused study-plan request only after the caller asks again', async () => {
+    const plan = JSON.stringify({
+      summary: `Across ${String(aggregate.hands)} hands, ${String(aggregate.matchedPct)}% of your decisions matched the plan, and the habit to fix is calling on the flop with a weak pair.`,
+      step1: 'Practise After Flop to fold weak pairs to big bets.',
+      step2: 'Practise Call Price before calling.',
+      step3: 'Practise Turn & River Coach.',
+    });
+    const calls: ModelCall[] = [];
+    const steps: (ModelReply | Error)[] = [
+      new AIError(AIErrorCode.FETCH_ERROR, 'App attestation failed.', { status: 403, statusText: '', errorDetails: [] }),
+      { source: 'in_cloud', text: plan },
+    ];
+    const port: ModelPort = (call) => {
+      calls.push(call);
+      const next = steps.shift();
+      if (next === undefined) return Promise.reject(new Error('unexpected generation'));
+      return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
+    };
+    const environment = { ...env(port), deviceModel: () => 'unavailable' as const };
+
+    const refused = await reviewSession(aggregate, environment, { consented: true });
+    expect(calls).toHaveLength(1);
+    expect(refused.cloudRetryAvailable).toBe(true);
+
+    const accepted = await reviewSession(aggregate, environment, { consented: true, retryCloud: true });
+    expect(calls).toHaveLength(2);
+    expect(calls.map((call) => call.mode)).toEqual(['only_in_cloud', 'only_in_cloud']);
+    expect(accepted.source).toBe('in_cloud');
   });
 
   it('sends and stores totals only', () => {

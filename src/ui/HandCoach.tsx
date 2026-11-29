@@ -16,25 +16,31 @@ const isOnline = (): boolean => (typeof navigator === 'undefined' ? true : navig
 export const HAND_SUMMARY_PRIVACY_COPY =
   'The cloud receives your cards, the focus round and board, your seat before the flop or your hand after it, the pot and call amount, and the available questions. Player names, hand IDs, action history, and timestamps are omitted; these details may still identify a hand.';
 
+const FOLLOW_UP_LABEL: Readonly<Record<LearningQuestionView['kind'], string>> = {
+  action: 'action',
+  reason: 'reason',
+  callPrice: 'call price',
+  oddsBasis: 'opponent hands',
+  riverPrice: 'river price',
+};
+
 /** One tap sends this hand's focus details to the cloud; the exact lines are one click away. */
-function SendSummaryOffer({
+export function HandCloudRetryAction({
   offer,
   onAccept,
 }: {
-  offer: Extract<CoachOffer, { kind: 'sendSummary' }>;
+  offer: Extract<CoachOffer, { kind: 'sendSummary' | 'retryCloud' }>;
   onAccept: () => void;
 }): ReactElement | null {
-  const runtime = useSyncExternalStore(coachRuntime.subscribe, coachRuntime.getView);
-  if (runtime.firebase !== 'ready' || !isOnline()) return null;
   return (
     <div data-coach-offer={offer.kind} className="mt-3 grid gap-2">
       <div>
-        <Button className="min-h-[34px]! text-[13px]!" onClick={onAccept}>
+        <Button className="min-h-[34px]! text-[13px]!" data-cloud-retry={offer.kind === 'retryCloud' ? '' : undefined} onClick={onAccept}>
           <CloudUpload size={14} aria-hidden="true" />
-          Send hand details to the cloud
+          {offer.kind === 'retryCloud' ? 'Send hand details again' : 'Send hand details to the cloud'}
         </Button>
       </div>
-      <details className="rounded-[10px] border border-hair bg-panel-2 px-4 py-2.5 text-[13px]">
+      <details open={offer.kind === 'retryCloud'} className="rounded-[10px] border border-hair bg-panel-2 px-4 py-2.5 text-[13px]">
         <summary className="cursor-pointer font-semibold text-chalk">What is sent</summary>
         <p className="mt-2 text-chalk-soft">{HAND_SUMMARY_PRIVACY_COPY}</p>
         <ul className="mt-2 grid gap-1 text-chalk-soft">
@@ -45,6 +51,18 @@ function SendSummaryOffer({
       </details>
     </div>
   );
+}
+
+function SendSummaryOffer({
+  offer,
+  onAccept,
+}: {
+  offer: Extract<CoachOffer, { kind: 'sendSummary' | 'retryCloud' }>;
+  onAccept: () => void;
+}): ReactElement | null {
+  const runtime = useSyncExternalStore(coachRuntime.subscribe, coachRuntime.getView);
+  if (runtime.firebase !== 'ready' || !isOnline()) return null;
+  return <HandCloudRetryAction offer={offer} onAccept={onAccept} />;
 }
 
 /** The numbers behind the explained decision, labelled with its round, each with a one-sentence meaning that uses them. */
@@ -147,7 +165,7 @@ export function HandCoachBody({
       {followUp !== null && (
         <div data-follow-up-question="" className="mt-4 rounded-[10px] border border-hair bg-panel-2 px-4 py-3">
           <p className="label text-chalk-mute">
-            Follow-up · {followUp.kind === 'callPrice' ? 'call price' : followUp.kind === 'oddsBasis' ? 'opponent hands' : followUp.kind}
+            Follow-up · {FOLLOW_UP_LABEL[followUp.kind]}
           </p>
           <p className="mt-2 text-[13.5px] text-chalk-soft">{followUp.context}</p>
           <p className="mt-2 text-[14px] font-semibold text-chalk">{followUp.prompt}</p>
@@ -303,7 +321,7 @@ export function HandCoach({
       sent="focus"
       footer={
         <>
-          {offer?.kind === 'sendSummary' && (
+          {(offer?.kind === 'sendSummary' || offer?.kind === 'retryCloud') && (
             <SendSummaryOffer
               offer={offer}
               onAccept={() => {

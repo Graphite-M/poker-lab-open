@@ -6,7 +6,7 @@ import { fixedSyntheticNanoBatch } from '../coach/nanoBatch';
 import { lessonDecision, offlineCoachText } from '../coach/wording';
 import { sampleTableHand } from '../coach/sampleHand';
 import type { CoachCheckEntry } from '../storage/coachChecks';
-import { HAND_SUMMARY_PRIVACY_COPY, HandCoachBody } from './HandCoach';
+import { HAND_SUMMARY_PRIVACY_COPY, HandCloudRetryAction, HandCoachBody } from './HandCoach';
 import { HandViewer } from '../tabs/analysis/HandViewer';
 
 const facts = buildHandFacts(sampleTableHand(), { kind: 'table', iterations: 200 });
@@ -17,6 +17,22 @@ describe('Hand Coach cloud summary disclosure', () => {
     expect(HAND_SUMMARY_PRIVACY_COPY).toContain('Player names, hand IDs, action history, and timestamps are omitted;');
     expect(HAND_SUMMARY_PRIVACY_COPY).toContain('details may still identify a hand.');
     expect(HAND_SUMMARY_PRIVACY_COPY).not.toMatch(/anonymous/u);
+  });
+
+  it('puts the exact focus back in view before the player chooses to send it again', () => {
+    const markup = renderToStaticMarkup(
+      <HandCloudRetryAction
+        offer={{ kind: 'retryCloud', lines: ['Your cards: A♠ 4♦.', 'Focus: river call.'] }}
+        onAccept={() => undefined}
+      />,
+    );
+
+    expect(markup).toContain('Send hand details again');
+    expect(markup).toContain('data-cloud-retry=""');
+    expect(markup).toContain('<details open="" class=');
+    expect(markup).toContain('The cloud receives your cards, the focus round and board');
+    expect(markup).toContain('Your cards: A♠ 4♦.');
+    expect(markup).toContain('Focus: river call.');
   });
 });
 
@@ -119,6 +135,40 @@ describe('Hand Coach first attempt', () => {
     expect(markup).toContain('what share of the final pot makes this call break even?');
     expect(markup).toMatch(/pot before your call \d+ chips, \d+ chips to call/);
     expect(markup).toContain('one third of the pot before the bet');
+  });
+
+  it('shows natural names for each existing follow-up kind, including river price', () => {
+    const riverHand = fixedSyntheticNanoBatch().find((candidate) => candidate.label === 'King-eight')?.record;
+    if (riverHand === undefined) throw new Error('the fixed King-eight hand is missing');
+    const riverFacts = buildHandFacts(riverHand, { kind: 'imported', iterations: 2_000 });
+    const examples = [
+      { facts, kind: 'reason' as const, label: 'reason' },
+      { facts, kind: 'callPrice' as const, label: 'call price' },
+      { facts, kind: 'oddsBasis' as const, label: 'opponent hands' },
+      { facts: riverFacts, kind: 'riverPrice' as const, label: 'river price' },
+    ];
+
+    for (const example of examples) {
+      const choice = learningQuestionChoices(example.facts).find((candidate) => candidate.kind === example.kind);
+      if (choice === undefined) throw new Error(`the ${example.kind} follow-up is missing`);
+      const question = followUpQuestion(example.facts, choice.id);
+      const focus = example.facts.decisions.find((decision) => decision.step === choice.step) ?? null;
+      if (question === null) throw new Error(`the ${example.kind} follow-up could not be built`);
+      const markup = renderToStaticMarkup(
+        <HandCoachBody
+          text={offlineCoachText(example.facts)}
+          focus={focus}
+          kind={example.facts.kind}
+          firstEntry={null}
+          firstCheck={null}
+          followUp={question}
+          followUpAnswer={null}
+          unsaved={false}
+        />,
+      );
+      expect(markup).toContain(`Follow-up · ${example.label}`);
+      expect(markup).not.toContain('Follow-up · riverPrice');
+    }
   });
 
   it('keeps a one-paragraph explanation visible without a disclosure', () => {

@@ -6,6 +6,7 @@ import {
   decideOpenAgent,
   observeOpenAgentAction,
   predictOpenAgentResponse,
+  type OpenAgentDecisionAudit,
   type OpenAgentVersion,
 } from './juryAgents';
 import { call, check, play, stackedDeck, table } from './testSupport';
@@ -27,6 +28,40 @@ function facedBetView(): DecisionView {
   play(hand, [call, check, check]);
   hand.act({ type: 'bet', to: 25 });
   return hand.view();
+}
+
+function openSpotView(spot: 'flop' | 'draw' | 'turn' | 'river'): DecisionView {
+  const draw = spot === 'draw';
+  const hand = table([1000, 1000], {
+    deck: stackedDeck(
+      draw ? ['Ah Kh', '7d 6d'] : ['Ah Kd', '9c 8c'],
+      draw ? 'Qh 9h 3c 2d 8s' : 'As 7h 2d 3s 4c',
+    ),
+  });
+  play(hand, [call, check]);
+  if (spot === 'turn') play(hand, [check, check]);
+  if (spot === 'river') play(hand, [check, check, check, check]);
+  return hand.view();
+}
+
+function memoryWithPattern(version: OpenAgentVersion, pattern: 'empty' | 'calls' | 'raises' | 'mixed') {
+  const memory = createOpenAgentMemory(version);
+  if (pattern === 'empty') return memory;
+  const faced = facedBetView();
+  for (let index = 0; index < (pattern === 'mixed' ? 31 : 40); index += 1) {
+    const response = pattern === 'calls'
+      ? 'call'
+      : pattern === 'raises'
+        ? 'raise'
+        : index % 3 === 0
+          ? 'fold'
+          : index % 3 === 1
+            ? 'call'
+            : 'raise';
+    const priceToPot = pattern === 'mixed' ? [0.25, 0.5, 0.75][index % 3] as number : 0.5;
+    observeOpenAgentAction(memory, faced, { type: response, to: 60 }, { priceToPot, raiseAvailable: true });
+  }
+  return memory;
 }
 
 describe('open jury agents', () => {
@@ -135,5 +170,89 @@ describe('open jury agents', () => {
         expect(view.legal.canCheck).toBe(true);
       }
     }
+  });
+
+  it('keeps the uninstrumented action and RNG stream from public release d37a5c8', () => {
+    // The expected actions and RNG sentinels were recorded before instrumentation at d37a5c8.
+    const cases = [
+      { version: 'r14', spot: 'flop', pattern: 'empty', seed: 4, action: { type: 'check' }, rngNext: 0.9026200084481388 },
+      { version: 'r14', spot: 'flop', pattern: 'calls', seed: 15, action: { type: 'bet', to: 10 }, rngNext: 0.6366620408371091 },
+      { version: 'r14', spot: 'turn', pattern: 'raises', seed: 29, action: { type: 'check' }, rngNext: 0.004846967523917556 },
+      { version: 'r14', spot: 'river', pattern: 'mixed', seed: 36, action: { type: 'bet', to: 10 }, rngNext: 0.7765426926780492 },
+      { version: 'r15', spot: 'draw', pattern: 'empty', seed: 42, action: { type: 'check' }, rngNext: 0.8677350310608745 },
+      { version: 'r15', spot: 'flop', pattern: 'calls', seed: 53, action: { type: 'check' }, rngNext: 0.10102555598132312 },
+      { version: 'r15', spot: 'turn', pattern: 'raises', seed: 64, action: { type: 'check' }, rngNext: 0.9769246333744377 },
+      { version: 'r15', spot: 'river', pattern: 'mixed', seed: 75, action: { type: 'check' }, rngNext: 0.2645508823916316 },
+      { version: 'r16', spot: 'flop', pattern: 'empty', seed: 86, action: { type: 'check' }, rngNext: 0.4269746958743781 },
+      { version: 'r16', spot: 'draw', pattern: 'calls', seed: 97, action: { type: 'check' }, rngNext: 0.6287409933283925 },
+      { version: 'r16', spot: 'turn', pattern: 'raises', seed: 108, action: { type: 'check' }, rngNext: 0.05721299722790718 },
+      { version: 'r16', spot: 'river', pattern: 'mixed', seed: 119, action: { type: 'check' }, rngNext: 0.8612970577087253 },
+    ] as const;
+
+    for (const testCase of cases) {
+      const rng = createRng(testCase.seed);
+      const action = decideOpenAgent(
+        testCase.version,
+        openSpotView(testCase.spot),
+        rng,
+        memoryWithPattern(testCase.version, testCase.pattern),
+      );
+      expect(action).toEqual(testCase.action);
+      expect(rng()).toBeCloseTo(testCase.rngNext, 14);
+    }
+  });
+
+  it('audits the same opening decision without consuming more randomness', () => {
+    for (const version of VERSION_IDS) {
+      const memory = memoryWithPattern(version, 'empty');
+      const view = openSpotView('flop');
+      const plainRng = createRng(3);
+      const plainAction = decideOpenAgent(version, view, plainRng, memory);
+      const plainNext = plainRng();
+      const tracedRng = createRng(3);
+      const audits: OpenAgentDecisionAudit[] = [];
+      const tracedAction = decideOpenAgent(version, view, tracedRng, memory, (nextAudit) => {
+        audits.push(nextAudit);
+      });
+      const tracedNext = tracedRng();
+      const emptyRng = createRng(3);
+      const emptyMemoryAction = decideOpenAgent(version, view, emptyRng, createOpenAgentMemory(version));
+      const audit = audits[0];
+
+      expect(tracedAction).toEqual(plainAction);
+      expect(tracedNext).toBe(plainNext);
+      expect(emptyMemoryAction).toEqual(plainAction);
+      expect(emptyRng()).toBe(plainNext);
+      expect(audit).toBeDefined();
+      expect(audit?.actualAction).toEqual(plainAction);
+      expect(audit?.emptyMemoryAction).toEqual(emptyMemoryAction);
+    }
+  });
+
+  it('shows a real R16 size change from earlier public calls at the same decision', () => {
+    const faced = facedBetView();
+    const learned = createOpenAgentMemory('r16');
+    for (let index = 0; index < 80; index += 1) {
+      observeOpenAgentAction(learned, faced, { type: 'call' }, { priceToPot: 0.5, raiseAvailable: true });
+    }
+    const view = openSpotView('flop');
+    const plainRng = createRng(3);
+    const plainAction = decideOpenAgent('r16', view, plainRng, learned);
+    const plainNext = plainRng();
+    const audits: OpenAgentDecisionAudit[] = [];
+    const tracedRng = createRng(3);
+    const action = decideOpenAgent('r16', view, tracedRng, learned, (entry) => audits.push(entry));
+    const audit = audits[0];
+    const coldRng = createRng(3);
+    const coldAction = decideOpenAgent('r16', view, coldRng, createOpenAgentMemory('r16'));
+    const coldNext = coldRng();
+
+    expect(action).toEqual({ type: 'bet', to: 13 });
+    expect(action).toEqual(plainAction);
+    expect(tracedRng()).toBe(plainNext);
+    expect(coldAction).toEqual({ type: 'bet', to: 10 });
+    expect(coldNext).toBe(plainNext);
+    expect(audit?.emptyMemoryAction).toEqual(coldAction);
+    expect(audit).toEqual({ actualAction: { type: 'bet', to: 13 }, emptyMemoryAction: { type: 'bet', to: 10 } });
   });
 });
