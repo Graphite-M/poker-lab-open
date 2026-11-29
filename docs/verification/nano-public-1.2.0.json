@@ -1,0 +1,485 @@
+{
+  "schemaVersion": "poker-lab-1.2.0-nano-v1",
+  "releaseVersion": "1.2.0",
+  "releaseCommit": "2ab7c188d4db192a27e043ff0df56ef92730f2cd",
+  "mode": "public",
+  "status": "passed",
+  "recordedAtUtc": "2026-11-29T10:15:45.884Z",
+  "testedOrigin": "https://poker-lab-hackathon.web.app",
+  "testedPath": "/?nano-check",
+  "browser": {
+    "channel": "Chrome Stable",
+    "version": "158.0.8127.37",
+    "headed": true,
+    "profile": "isolated model-ready test profile; path omitted"
+  },
+  "app": {
+    "releaseCommit": "2ab7c188d4db192a27e043ff0df56ef92730f2cd",
+    "servedAssets": [
+      {
+        "path": "/assets/NanoBatchPage-Ca_NtmWb.js",
+        "sha256": "dd2c4f65b3cc5dda2966f4e4af51e82bde557baad7f9fde4de3dcfd4d6c6439a"
+      },
+      {
+        "path": "/assets/firebase-BAZs5xmT.js",
+        "sha256": "2cb56c88efaab8314f7549aa3987d2692953983be4fe0412688f055cfad21c1f"
+      },
+      {
+        "path": "/assets/index-C-43NTK5.js",
+        "sha256": "b2c23adbb8113f746975af2d23b0316c096566b4d7a8c0807c6311a357e03d6b"
+      },
+      {
+        "path": "/assets/index-C5Nn9x0w.css",
+        "sha256": "606616d989770da3561095d826f980e8287c48f6fe364d99b1c1566c830259cd"
+      },
+      {
+        "path": "/assets/index.esm-Cu2seoXp.js",
+        "sha256": "adae8c2bb506fa0f47256529810865a2466effcd71c85468c32cdbaf5f5e555f"
+      },
+      {
+        "path": "/assets/react-Db-_YT-E.js",
+        "sha256": "6ac6ac20db3464b5f61e7558ba565c5db2111f2304e0aeb2d272f262ef480eee"
+      },
+      {
+        "path": "/assets/schibsted-grotesk-latin-wght-normal-Bb8VGrTG.woff2",
+        "sha256": "4c8b93f431d462c696e12b9d6a033feb3394d36e66e781357c496b95d8a75e05"
+      }
+    ]
+  },
+  "model": {
+    "api": "Chrome Prompt API",
+    "availability": "available",
+    "warmupState": "warm",
+    "automaticWarmupMs": 934,
+    "componentVersion": "2025.8.8.1141",
+    "manifestVersion": "1.20261108.2",
+    "downloadedDuringTest": false
+  },
+  "test": {
+    "input": "five fixed synthetic demo hands",
+    "mode": "ONLY_ON_DEVICE",
+    "cloudConsent": false,
+    "networkDuringInference": "offline for this page target only",
+    "navigatorOnlineBeforeRun": true,
+    "navigatorOnlineDuringRun": false,
+    "navigatorOnlineAfterRun": true,
+    "preRunNetworkHosts": [
+      "content-firebaseappcheck.googleapis.com",
+      "firebaseinstallations.googleapis.com",
+      "firebaseremoteconfig.googleapis.com",
+      "identitytoolkit.googleapis.com",
+      "poker-lab-hackathon.web.app",
+      "www.google.com",
+      "www.gstatic.com"
+    ],
+    "offlineNetworkEvents": [],
+    "cases": [
+      {
+        "label": "Jack-four",
+        "outcome": "accepted",
+        "generatedOnDevice": true,
+        "generatedInCloud": false,
+        "ruleBookResponse": false,
+        "checkerPassed": true,
+        "answerLatencyMs": 1729,
+        "modelQuestionChangedFromDefault": false,
+        "callCount": 1,
+        "callLatenciesMs": [
+          1728
+        ],
+        "callSources": [
+          "on_device"
+        ],
+        "riverPrice": {
+          "eligible": false,
+          "proposal": null,
+          "acceptedBetChips": null,
+          "priceSource": null,
+          "displayedBetChips": null,
+          "shownMatchesAccepted": false,
+          "freshAcceptedOnDevice": false,
+          "localDefaultBetChips": null,
+          "release110DisplayedBetChips": null,
+          "differsFromRelease110": null,
+          "appReported": null,
+          "independentlyRecomputed": null,
+          "callProvenance": {
+            "mode": "only_on_device",
+            "source": "on_device",
+            "aborted": false,
+            "returnedAfterAbort": false,
+            "latencyMs": 1728
+          }
+        }
+      },
+      {
+        "label": "King-eight",
+        "outcome": "accepted",
+        "generatedOnDevice": true,
+        "generatedInCloud": false,
+        "ruleBookResponse": false,
+        "checkerPassed": true,
+        "answerLatencyMs": 1927,
+        "modelQuestionChangedFromDefault": true,
+        "callCount": 1,
+        "callLatenciesMs": [
+          1927
+        ],
+        "callSources": [
+          "on_device"
+        ],
+        "riverPrice": {
+          "eligible": true,
+          "proposal": {
+            "questionId": "decision-7-riverPrice",
+            "betChips": 100
+          },
+          "acceptedBetChips": 100,
+          "priceSource": "requested",
+          "displayedBetChips": 100,
+          "shownMatchesAccepted": true,
+          "freshAcceptedOnDevice": true,
+          "localDefaultBetChips": 32,
+          "release110DisplayedBetChips": 32,
+          "differsFromRelease110": true,
+          "appReported": {
+            "callValueChips": -51,
+            "correctAction": "fold"
+          },
+          "independentlyRecomputed": {
+            "method": "Independent EV recomputation only: EVcall = e × (P + 2B) − B; EVfold = 0. Equity itself was not rerun.",
+            "equityInput": {
+              "estimator": "equityAgainstRanges",
+              "iterations": 2000,
+              "rangeAssumption": "Same modeled one-opponent river-bettor range and displayed whole-percent equity at every tested price; ties count as half the pot."
+            },
+            "inputs": {
+              "questionStep": 7,
+              "potBeforeBetChips": 290,
+              "winChancePct": 10,
+              "minBetChips": 10,
+              "maxBetChips": 860,
+              "effectiveStackChips": 860,
+              "recordedBetChips": 220,
+              "betStepChips": 1,
+              "alternativeBetCount": 843
+            },
+            "fixedCallRanges": [
+              {
+                "minChips": 10,
+                "maxChips": 32,
+                "stepChips": 1
+              }
+            ],
+            "fixedFoldRanges": [
+              {
+                "minChips": 40,
+                "maxChips": 219,
+                "stepChips": 1
+              },
+              {
+                "minChips": 221,
+                "maxChips": 860,
+                "stepChips": 1
+              }
+            ],
+            "accepted": {
+              "evCallChips": -51,
+              "evFoldChips": 0,
+              "bestAction": "fold"
+            },
+            "localDefault": {
+              "evCallChips": 3.4,
+              "evFoldChips": 0,
+              "bestAction": "call"
+            },
+            "release110Displayed": {
+              "evCallChips": 3.4,
+              "evFoldChips": 0,
+              "bestAction": "call"
+            },
+            "agreesWithApp": true
+          },
+          "callProvenance": {
+            "mode": "only_on_device",
+            "source": "on_device",
+            "aborted": false,
+            "returnedAfterAbort": false,
+            "latencyMs": 1927
+          }
+        }
+      },
+      {
+        "label": "Queen-four",
+        "outcome": "accepted",
+        "generatedOnDevice": true,
+        "generatedInCloud": false,
+        "ruleBookResponse": false,
+        "checkerPassed": true,
+        "answerLatencyMs": 1967,
+        "modelQuestionChangedFromDefault": true,
+        "callCount": 1,
+        "callLatenciesMs": [
+          1966
+        ],
+        "callSources": [
+          "on_device"
+        ],
+        "riverPrice": {
+          "eligible": true,
+          "proposal": {
+            "questionId": "decision-7-riverPrice",
+            "betChips": 100
+          },
+          "acceptedBetChips": 100,
+          "priceSource": "requested",
+          "displayedBetChips": 100,
+          "shownMatchesAccepted": true,
+          "freshAcceptedOnDevice": true,
+          "localDefaultBetChips": 24,
+          "release110DisplayedBetChips": 23,
+          "differsFromRelease110": true,
+          "appReported": {
+            "callValueChips": -63.5,
+            "correctAction": "fold"
+          },
+          "independentlyRecomputed": {
+            "method": "Independent EV recomputation only: EVcall = e × (P + 2B) − B; EVfold = 0. Equity itself was not rerun.",
+            "equityInput": {
+              "estimator": "equityAgainstRanges",
+              "iterations": 2000,
+              "rangeAssumption": "Same modeled one-opponent river-bettor range and displayed whole-percent equity at every tested price; ties count as half the pot."
+            },
+            "inputs": {
+              "questionStep": 7,
+              "potBeforeBetChips": 165,
+              "winChancePct": 10,
+              "minBetChips": 10,
+              "maxBetChips": 920,
+              "effectiveStackChips": 920,
+              "recordedBetChips": 250,
+              "betStepChips": 1,
+              "alternativeBetCount": 905
+            },
+            "fixedCallRanges": [
+              {
+                "minChips": 10,
+                "maxChips": 18,
+                "stepChips": 1
+              }
+            ],
+            "fixedFoldRanges": [
+              {
+                "minChips": 24,
+                "maxChips": 249,
+                "stepChips": 1
+              },
+              {
+                "minChips": 251,
+                "maxChips": 920,
+                "stepChips": 1
+              }
+            ],
+            "accepted": {
+              "evCallChips": -63.5,
+              "evFoldChips": 0,
+              "bestAction": "fold"
+            },
+            "localDefault": {
+              "evCallChips": -2.7,
+              "evFoldChips": 0,
+              "bestAction": "fold"
+            },
+            "release110Displayed": {
+              "evCallChips": -1.9,
+              "evFoldChips": 0,
+              "bestAction": "fold"
+            },
+            "agreesWithApp": true
+          },
+          "callProvenance": {
+            "mode": "only_on_device",
+            "source": "on_device",
+            "aborted": false,
+            "returnedAfterAbort": false,
+            "latencyMs": 1966
+          }
+        }
+      },
+      {
+        "label": "Jack-three",
+        "outcome": "accepted",
+        "generatedOnDevice": true,
+        "generatedInCloud": false,
+        "ruleBookResponse": false,
+        "checkerPassed": true,
+        "answerLatencyMs": 2109,
+        "modelQuestionChangedFromDefault": true,
+        "callCount": 1,
+        "callLatenciesMs": [
+          2109
+        ],
+        "callSources": [
+          "on_device"
+        ],
+        "riverPrice": {
+          "eligible": true,
+          "proposal": {
+            "questionId": "decision-6-riverPrice",
+            "betChips": 100
+          },
+          "acceptedBetChips": 100,
+          "priceSource": "requested",
+          "displayedBetChips": 100,
+          "shownMatchesAccepted": true,
+          "freshAcceptedOnDevice": true,
+          "localDefaultBetChips": 63,
+          "release110DisplayedBetChips": 60,
+          "differsFromRelease110": true,
+          "appReported": {
+            "callValueChips": -21.599999999999994,
+            "correctAction": "fold"
+          },
+          "independentlyRecomputed": {
+            "method": "Independent EV recomputation only: EVcall = e × (P + 2B) − B; EVfold = 0. Equity itself was not rerun.",
+            "equityInput": {
+              "estimator": "equityAgainstRanges",
+              "iterations": 2000,
+              "rangeAssumption": "Same modeled one-opponent river-bettor range and displayed whole-percent equity at every tested price; ties count as half the pot."
+            },
+            "inputs": {
+              "questionStep": 6,
+              "potBeforeBetChips": 290,
+              "winChancePct": 16,
+              "minBetChips": 10,
+              "maxBetChips": 855,
+              "effectiveStackChips": 855,
+              "recordedBetChips": 200,
+              "betStepChips": 1,
+              "alternativeBetCount": 836
+            },
+            "fixedCallRanges": [
+              {
+                "minChips": 10,
+                "maxChips": 63,
+                "stepChips": 1
+              }
+            ],
+            "fixedFoldRanges": [
+              {
+                "minChips": 73,
+                "maxChips": 199,
+                "stepChips": 1
+              },
+              {
+                "minChips": 201,
+                "maxChips": 855,
+                "stepChips": 1
+              }
+            ],
+            "accepted": {
+              "evCallChips": -21.6,
+              "evFoldChips": 0,
+              "bestAction": "fold"
+            },
+            "localDefault": {
+              "evCallChips": 3.56,
+              "evFoldChips": 0,
+              "bestAction": "call"
+            },
+            "release110Displayed": {
+              "evCallChips": 5.6,
+              "evFoldChips": 0,
+              "bestAction": "call"
+            },
+            "agreesWithApp": true
+          },
+          "callProvenance": {
+            "mode": "only_on_device",
+            "source": "on_device",
+            "aborted": false,
+            "returnedAfterAbort": false,
+            "latencyMs": 2109
+          }
+        }
+      },
+      {
+        "label": "Queen-five",
+        "outcome": "accepted",
+        "generatedOnDevice": true,
+        "generatedInCloud": false,
+        "ruleBookResponse": false,
+        "checkerPassed": true,
+        "answerLatencyMs": 1782,
+        "modelQuestionChangedFromDefault": false,
+        "callCount": 1,
+        "callLatenciesMs": [
+          1782
+        ],
+        "callSources": [
+          "on_device"
+        ],
+        "riverPrice": {
+          "eligible": false,
+          "proposal": null,
+          "acceptedBetChips": null,
+          "priceSource": null,
+          "displayedBetChips": null,
+          "shownMatchesAccepted": false,
+          "freshAcceptedOnDevice": false,
+          "localDefaultBetChips": null,
+          "release110DisplayedBetChips": null,
+          "differsFromRelease110": null,
+          "appReported": null,
+          "independentlyRecomputed": null,
+          "callProvenance": {
+            "mode": "only_on_device",
+            "source": "on_device",
+            "aborted": false,
+            "returnedAfterAbort": false,
+            "latencyMs": 1782
+          }
+        }
+      }
+    ],
+    "counts": {
+      "totalCases": 5,
+      "accepted": 5,
+      "rejected": 0,
+      "timeout": 0,
+      "skippedAfterDeviceRest": 0,
+      "unavailable": 0,
+      "notConfigured": 0,
+      "disabled": 0,
+      "failed": 0,
+      "unexpectedCloud": 0,
+      "generatedOnDevice": 5,
+      "generatedInCloud": 0,
+      "ruleBookResponses": 0,
+      "modelQuestionChangedFromDefault": 3
+    },
+    "latencyMs": {
+      "p50": 1927,
+      "p95NearestRank": 2109,
+      "min": 1728,
+      "max": 2109
+    },
+    "riverPriceGate": {
+      "eligibleCases": 3,
+      "freshAcceptedDevicePrices": 3,
+      "independentlyMatchesAccepted": 3,
+      "differsFromRelease110AtLeastOnce": true,
+      "passed": true,
+      "priorRelease": {
+        "version": "1.1.0",
+        "commit": "3421303ec373965ed2e10ef843114d0ef1639579",
+        "comparisonSource": "selectedQuestion.prompt in the prior full synthetic Nano export",
+        "comparisonSourceSha256": "597777875da520204fb721635f11aed0886f35e3a848392e411673fa70512d73"
+      }
+    }
+  },
+  "recording": "none",
+  "personalData": "none; fixed synthetic demo inputs only",
+  "rawModelAnswers": "not included",
+  "errorCode": null
+}

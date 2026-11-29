@@ -1,0 +1,208 @@
+{
+  "comparison": {
+    "actionEqualityRule": "exact action type and target amount, from same public view, copied pre-decision memory and reset per-decision RNG",
+    "handsPerPolicy": 7200,
+    "policyShadow": {
+      "r14-open": {
+        "decisions": 4598,
+        "differentAction": 0,
+        "differentSizing": 0,
+        "sameAction": 4598,
+        "shadowV101P50Us": 2.542000001994893,
+        "shadowV101P95Us": 37.45800000615418,
+        "v342P50Us": 3.166999958921224,
+        "v342P95Us": 49.66600000625476
+      },
+      "r15-open": {
+        "decisions": 4599,
+        "differentAction": 0,
+        "differentSizing": 0,
+        "sameAction": 4599,
+        "shadowV101P50Us": 2.540999965276569,
+        "shadowV101P95Us": 39.250000001629815,
+        "v342P50Us": 3.124999930150807,
+        "v342P95Us": 50.29199999989942
+      },
+      "r16-open": {
+        "decisions": 4598,
+        "differentAction": 0,
+        "differentSizing": 0,
+        "sameAction": 4598,
+        "shadowV101P50Us": 2.5419999728910625,
+        "shadowV101P95Us": 37.62499999720603,
+        "v342P50Us": 3.124999988358468,
+        "v342P95Us": 48.959000036120415
+      }
+    },
+    "primaryReplayParity": {
+      "fixed-solid": {
+        "deckOrCounterMismatches": 0,
+        "maxAbsoluteBbPer100Delta": 0,
+        "sessions": 24,
+        "sessionsWithChangedBbPer100": 0
+      },
+      "r14-open": {
+        "deckOrCounterMismatches": 0,
+        "maxAbsoluteBbPer100Delta": 0,
+        "sessions": 24,
+        "sessionsWithChangedBbPer100": 0
+      },
+      "r15-open": {
+        "deckOrCounterMismatches": 0,
+        "maxAbsoluteBbPer100Delta": 0,
+        "sessions": 24,
+        "sessionsWithChangedBbPer100": 0
+      },
+      "r16-open": {
+        "deckOrCounterMismatches": 0,
+        "maxAbsoluteBbPer100Delta": 0,
+        "sessions": 24,
+        "sessionsWithChangedBbPer100": 0
+      }
+    },
+    "seatCount": 6,
+    "seedList": [
+      {
+        "id": "external-honest-01",
+        "seed": 1420656692
+      },
+      {
+        "id": "external-honest-02",
+        "seed": 1517148669
+      },
+      {
+        "id": "external-honest-03",
+        "seed": 2666836921
+      },
+      {
+        "id": "external-honest-04",
+        "seed": 4131418077
+      },
+      {
+        "id": "external-honest-05",
+        "seed": 2793554952
+      },
+      {
+        "id": "external-honest-06",
+        "seed": 1160778625
+      },
+      {
+        "id": "external-honest-07",
+        "seed": 3655193249
+      },
+      {
+        "id": "external-honest-08",
+        "seed": 1347089779
+      },
+      {
+        "id": "external-honest-09",
+        "seed": 3286711475
+      },
+      {
+        "id": "external-honest-10",
+        "seed": 2384213679
+      },
+      {
+        "id": "external-honest-11",
+        "seed": 178452713
+      },
+      {
+        "id": "external-honest-12",
+        "seed": 1937469210
+      },
+      {
+        "id": "external-honest-13",
+        "seed": 1811211147
+      },
+      {
+        "id": "external-honest-14",
+        "seed": 2313047746
+      },
+      {
+        "id": "external-honest-15",
+        "seed": 4081657509
+      },
+      {
+        "id": "external-honest-16",
+        "seed": 3263412939
+      },
+      {
+        "id": "external-honest-17",
+        "seed": 3590932498
+      },
+      {
+        "id": "external-honest-18",
+        "seed": 1213061105
+      },
+      {
+        "id": "external-honest-19",
+        "seed": 1058674820
+      },
+      {
+        "id": "external-honest-20",
+        "seed": 1235623100
+      },
+      {
+        "id": "external-honest-21",
+        "seed": 2963956499
+      },
+      {
+        "id": "external-honest-22",
+        "seed": 2273960881
+      },
+      {
+        "id": "external-honest-23",
+        "seed": 3243226954
+      },
+      {
+        "id": "external-honest-24",
+        "seed": 2970897217
+      }
+    ],
+    "sessions": 24,
+    "validations": {
+      "allOpenDecisionsCompared": true,
+      "noMemoryRngOrHandMutationFromShadow": true,
+      "sameDecksAsPrimary": true,
+      "sameFrozenSeeds": true,
+      "shadowDoesNotChangeProductionAction": true,
+      "sixSeatLegalZeroSum": true
+    }
+  },
+  "freeze": {
+    "mainSeedsReusedExactly": true,
+    "primaryFreezeSha256": "c17595d504ed93b7e45dfe40ff44da1f7d5be5b5205c321887eb09aa5b1d9982",
+    "primaryResultsSha256": "ab5797207fdac404f4f30374e82e230682f1995ee655c5c84bbaa5b0844632c1",
+    "shadowFreezeSha256": "bcabb3381592e7c098263e32d2e52753a59c14c362bc7b84b103f68adb7377dd",
+    "shadowResultsSha256": "3ba697a1c27594f85fa9cb3072acc15976ad2132df6d57732dffb2157a49c712",
+    "sourceHashes": {
+      "app/scripts/open-arena.ts": "2979ce0db8947987f7ee9e93a68adcc718d6c77b53c38c4a66a5c335837098ef",
+      "app/scripts/open-arena/frozen-juryAgents-v1.0.1.ts": "41654083a9a0b7adbaec015dfced72b9b58bb4d6d9028bd30254a617cc38512f",
+      "app/src/core/cards.ts": "da6f003beefa98b466e6e00fd6eb02ccacbf61745dd662800fd9476b2f5ed60a",
+      "app/src/core/equity.ts": "2971970f0321580f1cc320ff673ec42b29e70dc1c94dbc5b4cc48feacb9b5cfd",
+      "app/src/game/bots.ts": "5655adafc744699205bdb4e50de288f3719fa4c9fd7f2eb17e5de3fd010548df",
+      "app/src/game/engine.ts": "fd0dd688f8b67f01600873ec5e994d62ee0a96d1db3e75714c533f40992c6c69",
+      "external/PyPokerEngine/LICENSE.md": "2bf5fdb299f17836b772b266f6eb9d142c67d157c94da9bc365fbf30f5fcf5fe",
+      "external/PyPokerEngine/card_utils.py": "51e23a5e7d34ba8481aa7ef06127a44a654a69a1b65425ff341a23eeb17e01e9",
+      "external/PyPokerEngine/hand_evaluator.py": "3319d680015c6ba42568e275c36f7c4a9278431ed7d68b6ec7817f4771d68209",
+      "primary-freeze.json": "c17595d504ed93b7e45dfe40ff44da1f7d5be5b5205c321887eb09aa5b1d9982",
+      "primary-protocol.md": "89606eb11c6019d331a140102b51925d3b9af87cc5788c1a9e4d4f9cedd0d4b8",
+      "release-101-original-juryAgents.ts": "d37f4d5bd5d9837ac6dfc3f0e7d29a77111039cd08e1a0cc7e3fffee00eed512",
+      "release-342-original-juryAgents.ts": "75d9b99291c24fbd522e454bd1030c5853877ef6d72c459a91a8901b030d4253",
+      "shadow-protocol.md": "4c382603ddc5e780d026cabce7f613fec50c48160dfe0b7bab356081da6dfcff",
+      "work/open-external-field-120/compat-fixtures-v2.json": "d1f8556fdba1ce62b84ca59342484d0eb6d9c5d0f4272ad4f0d7ba3ced59d062",
+      "work/open-external-field-120/juryAgents-342-v4.ts": "0af1f8e550161d09b8a4c312ac6b67d23a3bf8a6de95d6f4e637e812d2622bd8",
+      "work/open-external-field-120/make-shadow-arena-342.ts": "25795570da3b584221897300cd4f74292186d6547f3ef5a44bf175e4e51cefc7",
+      "work/open-external-field-120/open-arena-342-shadow-v4.ts": "ac42102e89f735931415b64390904fdee1e0c2c0f7fa925b100fbc751b289ea6",
+      "work/open-external-field-120/pypokerengine-port.ts": "607d40837f1eb68097e051ad4f985cfb2fa773cbf518d7738fd824e52e8bfabe",
+      "work/open-external-field-120/run-shadow-342.ts": "34a8597f8930e7f32bc6431102ba227a01e7e97d794c3d22fbb32886f9cd4e1c"
+    }
+  },
+  "purpose": "Read-only action shadow and same-seed replay against Poker Lab release 1.2.0.",
+  "schemaVersion": 1,
+  "versions": {
+    "comparisonSnapshotCommit": "5807d3dc435917b8eab30f532e5a0f0fbb239775",
+    "externalPolicyCommit": "a52a048a15da276005eca4acae96fb6eeb4dc034",
+    "shadowPolicyCommit": "3421303ec373965ed2e10ef843114d0ef1639579"
+  }
+}

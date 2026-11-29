@@ -1,0 +1,47 @@
+{
+  "version": "1.2.0",
+  "date": "2026-11-29",
+  "commit": "2ab7c188d4db192a27e043ff0df56ef92730f2cd",
+  "demo": "https://poker-lab-hackathon.web.app",
+  "cleanBuildSteps": [
+    "install",
+    "typecheck",
+    "test",
+    "lint",
+    "build"
+  ],
+  "passedTests": 710,
+  "testFiles": 59,
+  "anonymousCloneMatchesHomepage": true,
+  "matchingGameFiles": 19,
+  "files": {
+    "assets/NanoBatchPage-Ca_NtmWb.js": "dd2c4f65b3cc5dda2966f4e4af51e82bde557baad7f9fde4de3dcfd4d6c6439a",
+    "assets/firebase-BAZs5xmT.js": "2cb56c88efaab8314f7549aa3987d2692953983be4fe0412688f055cfad21c1f",
+    "assets/firestore-BGNIO5nS.js": "9e0855dad9978aee50c29b1b55987bc5c54e2a835cc8846ef5b2a73330b158e9",
+    "assets/index-C-43NTK5.js": "b2c23adbb8113f746975af2d23b0316c096566b4d7a8c0807c6311a357e03d6b",
+    "assets/index-C5Nn9x0w.css": "606616d989770da3561095d826f980e8287c48f6fe364d99b1c1566c830259cd",
+    "assets/index.esm-Cu2seoXp.js": "adae8c2bb506fa0f47256529810865a2466effcd71c85468c32cdbaf5f5e555f",
+    "assets/react-Db-_YT-E.js": "6ac6ac20db3464b5f61e7558ba565c5db2111f2304e0aeb2d272f262ef480eee",
+    "assets/schibsted-grotesk-latin-ext-wght-normal-hsMS0n0O.woff2": "ee9eeb232cc1fe7979dad813a570f4b19f1eb4496daf56c94ec9de63abdb2936",
+    "assets/schibsted-grotesk-latin-wght-normal-Bb8VGrTG.woff2": "4c8b93f431d462c696e12b9d6a033feb3394d36e66e781357c496b95d8a75e05",
+    "index.html": "95111ae3f9a9063aed61015523b356099a988b08dc6d03656bbd0c879b4a1b43",
+    "licenses/Firebase-LICENSE-13.4.0.txt": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+    "licenses/Lucide-ISC-and-MIT.txt": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
+    "licenses/Poker-Lab-LICENSE.txt": "b4a857d637536631deef7a0a6dbbece2f87dcc54f4514aacdbc84f257fcdca0b",
+    "licenses/Poker-Lab-NOTICE.txt": "a3e7c56db29f0b94a8d5c37858c2a6a19ccfac0fead0098640a22f2a5dc8e5ee",
+    "licenses/React-DOM-MIT.txt": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
+    "licenses/React-MIT.txt": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
+    "licenses/Schibsted-Grotesk-OFL.txt": "15222412a95d70042e66e79bfb3b985653e0693e4d41703bc131bee9c5aa1aa7",
+    "licenses/bundled-packages.md": "1734f37d5e094e1f2d7e9e343d6e1ee48d464376c56f2d982b42a31964edaf06",
+    "showdown-drills.json": "7f77705d4f013dfc60e09a87dc79425fd4d8c69cdc0d201b246b0200e942e6d5"
+  },
+  "publicArchive": {
+    "version": "v1.2.0",
+    "anonymous": true,
+    "downloadedGameServedOnLoopback": true,
+    "filesMatched": 19,
+    "bytes": 506121,
+    "sha256": "539d60d52cbf7bfaf823c9795110aa0d2e821cf9fa2062c6aa543ca4c75a1d5e",
+    "url": "https://github.com/Graphite-M/poker-lab-open/releases/download/v1.2.0/Poker-Lab.zip"
+  }
+}

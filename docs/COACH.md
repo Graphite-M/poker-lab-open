@@ -10,6 +10,22 @@ Play a hand with practice chips or open **Stats → Load demo hands** and choose
 
 To check Nano, open the game with `?nano-check` and choose **Run five hands**. Each fictional hand gets a record with its response source and timing. **Download JSON** saves the results. Chrome's model availability depends on the computer and profile. [Chrome requirements](https://developer.chrome.com/docs/ai/get-started)
 
+## Verified in release 1.2.0
+
+On November 29, 2026, Chrome Stable 158.0.8127.37 ran the same five fictional hands on the public site and on a clean local build. After warm-up, the tab went offline. On each origin, all five answers came fresh from the device, passed verification and made zero network requests. Public median and p95 model times were 1.927 s and 2.109 s. Local times were 1.866 s and 1.935 s. [Public Nano record](verification/nano-public-1.2.0.json) · [Local Nano record](verification/nano-localhost-1.2.0.json)
+
+| River hand | Amount proposed by Nano on the public site | Estimated value of calling there, compared with folding | Amount proposed on localhost |
+| --- | ---: | ---: | ---: |
+| King-eight | 100 | −51 chips | 221 |
+| Queen-four | 100 | −63.5 chips | 140 |
+| Jack-three | 100 | −21.6 chips | 100 |
+
+The raw reply, accepted bet and displayed bet matched on all three eligible hands on each origin. The public run picked the same 100-chip price three times. All six generated examples favored folding against their stated ranges. This sample shows that Gemini supplied legal bets and the app graded them correctly. It gives limited evidence of variety. An independent arithmetic check of 434,981 safe bet sizes and 47,498 boundary and malformed inputs agreed with the application. These checks measure calculation correctness. Player learning remains unmeasured. [Arithmetic check and assumptions](verification/river-price-arithmetic-1.2.0.md)
+
+On the public site in Chrome Dev 160.0.8171.0, a new signed-out regular profile opened King-eight. There were zero model requests before the player clicked to send the summary, and one successful request to Gemini 3.5 Flash Lite afterward. The interface attributed a 150-chip bet to Gemini. Reloading showed the saved bet and made zero new model requests. In a fresh off-the-record test context, Jack-four followed the same consent and cache pattern for a call-price question. The check retained the visible lesson and HTTP status. [Cloud and cache results](verification/hosted-cloud-1.2.0.json)
+
+A separate test played a full synthetic hand at the ordinary R16 table with Nano unavailable. Release 1.1.0 attempted one cloud request without a send click. The monitor intercepted it before transmission. Release 1.2.0 made zero model requests on the same path. Opening **Review hand** in a separate 1.2.0 test displayed the rule-book coach and **What is sent**, with zero model requests. Normal app initialization was allowed in these tests. [Table consent regression](verification/table-consent-1.2.0.json)
+
 ## Verified in release 1.1.0
 
 On November 29, 2026, the public demo and a clean localhost copy served the same game. After a separate warm-up in Chrome Stable 158.0.8127.37, each tab went offline for the same five fictional hands. Both runs produced five fresh, verified device answers with zero network requests, zero cloud answers and zero rule-book fallbacks. Public model time was 1.861 s at the median and 1.876 s at p95. Local time was 1.851 s and 1.925 s. [Public device results](verification/nano-public-1.1.0.json) · [Local device results](verification/nano-localhost-1.1.0.json)

@@ -52,6 +52,21 @@ The memory count compares the chosen opening bet with the same agent acting with
 
 These are simulations against disclosed opponents. They measure the tested seat’s return and behavior. They do not measure learner improvement or tournament strength against people or external poker engines.
 
+## One external opponent
+
+The four strategies played 24 new sessions of 300 deals each. The other seats held HonestPlayer from PyPokerEngine and four fixed Poker Lab profiles. HonestPlayer estimates its chance of winning against five random hands. It calls or folds and never raises. This checks play at a table containing an independently published strategy. [Original strategy](https://github.com/ishikota/PyPokerEngine/blob/a52a048a15da276005eca4acae96fb6eeb4dc034/docs/sources/tutorial/estimate_card_strength.md)
+
+| Agent | Net bb/100 | Difference from Solid (simultaneous 95% interval) |
+| --- | ---: | --- |
+| Solid | 53.46 | Reference |
+| R14 Open | 55.71 | +2.25 [−5.51, +10.01] |
+| R15 Open | 55.45 | +2.00 [−5.38, +9.37] |
+| R16 Open | 56.18 | +2.73 [−4.78, +10.24] |
+
+All three intervals include zero. R16 learned from 675 public responses, but its memory changed zero of the 4,598 actions compared with its empty-memory decision. These counts cover the registered comparison points. They differ from the opening-bet counts used in the other two fields.
+
+A second replay used the exact decision implementation shared by releases 1.1.0 and 1.2.0. It matched all 13,795 Open agent decisions from the original run, including the bet sizes. All 96 strategy-session results and deck hashes matched as well. Its measured decision p95 was 49.7 µs for R14, 50.3 µs for R15 and 49.0 µs for R16. These timings cover the tested agent's decision function, separately from the external opponent. [Session results and source versions](../scripts/verification/open-external-field/trial-manifest-v1.0.1.json) · [Exact decision replay](../scripts/verification/open-external-field/trial-manifest-v1.2.0-shadow.json)
+
 ## Reproduce
 
 From a full clone, install the dependencies in the README and run the following commands. Each command writes to a new results directory. Use `OPEN_ARENA_OUT` for a different table results directory, or pass a directory as the final argument to the additional-field command.
@@ -60,6 +75,13 @@ From a full clone, install the dependencies in the README and run the following 
 pnpm exec tsx scripts/open-arena.ts freeze
 pnpm exec tsx scripts/open-arena.ts run
 pnpm exec tsx scripts/open-field/run.ts
+```
+
+To replay the external field, first check the MIT-licensed HonestPlayer port against fixed card examples. The short replay checks one session. Omit `--first-session` for all 24 sessions. Each run compares all four strategies with the published deck hashes and scores, using a tolerance of 0.01 bb/100 for decimal rounding.
+
+```sh
+pnpm exec tsx scripts/verification/open-external-field/verify-port.ts
+pnpm exec tsx scripts/verification/open-external-field/replay.ts --first-session
 ```
 
 [Registered table protocol](OPEN_ARENA.md) · [Table seeds and source hashes](verification/open-arena-freeze-1.1.0.json) · [Additional field protocol and seeds](../scripts/open-field/protocol.json) · [Additional opponents](../scripts/open-field/opponents.ts)
