@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="170" height="42" viewBox="0 0 170 42" role="img" aria-label="Open live demo"><rect x="0.5" y="0.5" width="169" height="41" rx="8" fill="#196b51" stroke="#329d7d"/><text x="85" y="26.5" fill="#ffffff" font-family="Arial, sans-serif" font-size="16" font-weight="600" text-anchor="middle">Open live demo</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="186" height="44" viewBox="0 0 186 44" role="img" aria-labelledby="title">
+  <title id="title">Open live demo</title>
+  <rect x=".5" y=".5" width="185" height="43" rx="10" fill="#19644c" stroke="#328467"/>
+  <circle cx="23" cy="22" r="12" fill="#fff" opacity=".14"/><path d="m20 16 9 6-9 6z" fill="#fff"/>
+  <text x="46" y="27" fill="#f6f7f0" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="600">Open live demo</text>
+</svg>
