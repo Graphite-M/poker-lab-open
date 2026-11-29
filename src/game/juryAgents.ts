@@ -1,5 +1,5 @@
 import type { Rng } from '../core/cards';
-import { BOTS, decide, handStrength } from './bots';
+import { BOTS, decide, handStrength, multiwayHandStrength, styleBot } from './bots';
 import type { DecisionView, PlayerAction } from './engine';
 
 export type OpenAgentVersion = 'r14' | 'r15' | 'r16';
@@ -47,6 +47,11 @@ const PRIOR_R14 = [0.28, 0.62, 0.1] as const;
 const PRIOR_R16 = [0.3, 0.62, 0.08] as const;
 const MAX_OBSERVATIONS = 512;
 const R16_MIN_EFFECTIVE_OBSERVATIONS = 10;
+const R16_MULTIWAY_STYLE = styleBot({
+  ...BOTS.solid.profile,
+  callMargin: 0.300,
+  valueThreshold: 0.40,
+});
 
 function makeNetwork(): NetworkState {
   return {
@@ -242,13 +247,15 @@ export function decideOpenAgent(
   onAudit?: (audit: OpenAgentDecisionAudit) => void,
 ): PlayerAction {
   if (memory.version !== version) throw new Error('The selected agent and its memory do not match');
-  const baseline = decide(BOTS.solid, view, rng);
+  const multiway = version === 'r16' && view.street !== 'preflop' && view.opponents > 1;
+  const estimateStrength = multiway ? multiwayHandStrength : handStrength;
+  const baseline = decide(multiway ? R16_MULTIWAY_STYLE : BOTS.solid, view, rng, estimateStrength);
   if (
     view.street === 'preflop' || view.currentBet !== 0 ||
     (baseline.type !== 'bet' && baseline.type !== 'raise') || baseline.to === undefined || !view.legal.canRaise
   ) return baseline;
 
-  const equity = handStrength(view, rng);
+  const equity = estimateStrength(view, rng);
   const actualAction = chooseOpeningBetSize(view, baseline, equity, memory);
   if (onAudit !== undefined) {
     const emptyMemory = createOpenAgentMemory(version);

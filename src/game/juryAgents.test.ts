@@ -65,6 +65,27 @@ function memoryWithPattern(version: OpenAgentVersion, pattern: 'empty' | 'calls'
 }
 
 describe('open jury agents', () => {
+  it('opens a value bet with top pair against two opponents', () => {
+    const hand = table([1000, 1000, 1000], {
+      deck: stackedDeck(['9c 6c', 'Ah 8d', 'Ac 4c'], 'As Kh 5d 3h 2d'),
+    });
+    play(hand, [call, call, check]);
+    const view = hand.view();
+    expect(view.opponents).toBe(2);
+    expect(decideOpenAgent('r16', view, createRng(3), createOpenAgentMemory('r16'))).toEqual({ type: 'bet', to: 30 });
+  });
+
+  it('folds second pair when the multiway call needs more equity than the current hand has', () => {
+    const hand = table([1000, 1000, 1000], {
+      deck: stackedDeck(['9c 6c', 'Ac 4c', 'Kc Qd'], 'As Kh 5d 3h 2d'),
+    });
+    play(hand, [call, call, check, { type: 'bet', to: 15 }]);
+    const view = hand.view();
+    expect(view.opponents).toBe(2);
+    expect(view.toCall / (view.pot + view.toCall)).toBe(0.25);
+    expect(decideOpenAgent('r16', view, createRng(5), createOpenAgentMemory('r16'))).toEqual({ type: 'fold' });
+  });
+
   it('uses the same public updates without reading hidden cards', () => {
     const faced = facedBetView();
     const first = createOpenAgentMemory('r16');

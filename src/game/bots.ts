@@ -236,6 +236,19 @@ export function handStrength(view: DecisionView, rng: Rng, samples = EQUITY_SAMP
   return againstOne ** Math.max(1, view.opponents);
 }
 
+/** Deal every live hand from one deck, keeping the evaluator budget close to heads-up play. */
+export function multiwayHandStrength(view: DecisionView, rng: Rng): number {
+  const opponents = view.opponents;
+  return estimateEquity({
+    hero: view.hole,
+    board: view.board,
+    knownOpponents: [],
+    randomOpponents: opponents,
+    iterations: Math.floor(2 * EQUITY_SAMPLES / (opponents + 1)),
+    rng,
+  }).equity;
+}
+
 function postflopOdds(profile: StyleProfile, view: DecisionView, strength: number): MoveOdds {
   if (view.legal.canCheck) {
     const bets = strength >= profile.valueThreshold ? 1 : profile.bluff;
@@ -271,9 +284,9 @@ function pickMove(view: DecisionView, moveOdds: MoveOdds, rng: Rng): PlayerActio
 }
 
 /** Chooses a legal action for the seat whose turn it is. */
-export function decide(bot: Bot, view: DecisionView, rng: Rng): PlayerAction {
+export function decide(bot: Bot, view: DecisionView, rng: Rng, estimateStrength = handStrength): PlayerAction {
   const preflop = view.street === 'preflop';
   if (bot.kind === 'schema') return preflop ? schemaPreflop(view) : schemaPostflop(view);
-  const strength = preflop ? 0 : handStrength(view, rng);
+  const strength = preflop ? 0 : estimateStrength(view, rng);
   return pickMove(view, styleMoveOdds(bot.profile, view, strength), rng);
 }

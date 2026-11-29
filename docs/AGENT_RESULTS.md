@@ -1,10 +1,30 @@
 # Six-seat agent results
 
+## R16 Open 1.3.0
+
+After the flop, when at least two opponents remain and R16 Open is active, it deals every live opponent's cards from the same deck. It opens a value bet at 40% estimated pot share. To call, it requires 30 percentage points above the price of the call, plus the existing adjustment for an overbet. Raises and occasional bluffs still follow the shared policy. The response model used to size an opening bet still predicts how one opponent will respond.
+
+We tried 30 pairs of thresholds on 38,400 six-seat deals per pair. Five finalists played a separate 76,800 deals each. We fixed one pair before the final 307,200 deals per policy. None of the three sets shared a shuffle seed. The control was the R16 Open shipped in 1.2.1. Learning was enabled for both policies. This comparison measures the combined change in equity calculation and thresholds.
+
+| Final opponents | R16 Open 1.2.1 (bb/100) | R16 Open 1.3.0 (bb/100) | Difference and paired 95% interval |
+| --- | ---: | ---: | --- |
+| Built-in table profiles | +57.22 | +65.63 | +8.42 [+6.20, +10.59] |
+| Separately implemented synthetic profiles | +102.66 | +121.99 | +19.32 [+15.82, +22.86] |
+| Equal mix, primary result | +79.94 | +93.81 | **+13.87 [+11.82, +15.96]** |
+
+The cards, seats, dealer and each seat’s decision random streams were paired. The player model reset between 600-hand sessions. We resampled paired sessions 20,000 times within eight opponent groups. Both policies played with 100-big-blind stacks, blinds of 5/10 and zero rake. These results apply to the tested simulated opponents.
+
+On Apple M4 in Node.js 26.4.0, overall decision p95 rose from 19.250 to 20.208 µs (+4.98%). The release limit was +10% across all decisions. Among active R16 decisions after the flop with two or more opponents, p95 rose from 41.584 to 46.083 µs (+10.82%). The timing includes the table's empty-memory bet audit and excludes interface animation.
+
+Recompute the winnings, confidence interval and both latency measurements with `pnpm exec tsx docs/verification/recompute-r16-multiway.mts`. [Paired session returns and decision time histograms](verification/r16-multiway-1.3.0.json)
+
+## Earlier Open agents
+
 On November 29, 2026, three Open agents and the fixed Solid strategy played the same deals in two separately registered fields. All used 100-big-blind stacks, 5/10 blinds and a rotating dealer. Each learning agent started every session with empty memory and could observe the public responses of the player in seat one. The tested strategy always occupied seat two.
 
 The runs use the decision code frozen from [v1.0.1](https://github.com/Graphite-M/poker-lab-open/blob/5807d3dc435917b8eab30f532e5a0f0fbb239775/src/game/juryAgents.ts). Release 1.1.0 adds a second calculation to show the bet with empty memory after a hand. The timing below covers the frozen decision function on Apple M4 with Node 26.4.0. It excludes this extra display calculation and browser rendering.
 
-We then replayed all 124,800 hand executions with the [released 1.1.0 agent](https://github.com/Graphite-M/poker-lab-open/blob/3421303ec373965ed2e10ef843114d0ef1639579/src/game/juryAgents.ts) and the extra calculation enabled. All 288 session-and-strategy records matched on decks, winnings, decision counts, learning events and size-change counts. R16 Open’s p95 was 19.17 µs and 19.37 µs in the two fields. To repeat this check, run `node scripts/replay-release.mjs`. [Exact-release results and timings](verification/policy-replay-1.1.0.json)
+We then replayed all 124,800 hand executions with the [released 1.1.0 agent](https://github.com/Graphite-M/poker-lab-open/blob/3421303ec373965ed2e10ef843114d0ef1639579/src/game/juryAgents.ts) and the extra calculation enabled. All 288 session-and-strategy records matched on decks, winnings, decision counts, learning events and size-change counts. R16 Open’s p95 was 19.17 µs and 19.37 µs in the two fields. To repeat this historical check, use the v1.2.1 checkout and run `node scripts/replay-release.mjs`. [Exact-release results and timings](verification/policy-replay-1.1.0.json)
 
 ## Table profiles
 
@@ -82,9 +102,9 @@ These intervals compare each complete strategy with Solid in this particular mix
 
 An initial run stopped before any arm finished because an external fractional bet could not be represented in whole chips. We fixed rounding to the nearest chip before examining any session result and kept all four strategies and all 24 seeds. To verify the table, run `pnpm exec tsx docs/verification/recompute-system7-raising.mts`. The script recomputes the means and intervals from the 24 session records. [Session results, versions and test conditions](verification/system7-raising-24-session-summary.json)
 
-## Reproduce
+## Reproduce the earlier tables
 
-From a full clone, install the dependencies in the README and run the following commands. Each command writes to a new results directory. Use `OPEN_ARENA_OUT` for a different table results directory, or pass a directory as the final argument to the additional-field command.
+From a full clone checked out at v1.2.1, install the dependencies in the README and run the following commands. Each command writes to a new results directory. Use `OPEN_ARENA_OUT` for a different table results directory, or pass a directory as the final argument to the additional-field command.
 
 ```sh
 pnpm exec tsx scripts/open-arena.ts freeze

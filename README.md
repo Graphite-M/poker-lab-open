@@ -35,15 +35,16 @@ At **Play Table**, **Players** counts everyone, including you. Choose two for he
 | **R15 Open** | Updates a small neural network as you play. It uses the bet size and the betting round to predict your response. |
 | **R16 Open** | Starts with a default prediction. As it sees more responses at similar prices, it gives your pattern more weight. Repeated calls lower its estimate that you will raise. |
 
-Each agent sees its own cards and public actions. It uses what it learns to size an opening bet after the flop when you can still respond. It models one opponent’s response, even at a larger table. The three agents share the policy for other decisions. After a hand with a qualifying bet, the table shows the actual size alongside the size the same agent would have chosen with empty memory. [Read the agent code](./src/game/juryAgents.ts)
+Each agent sees its own cards and public actions. It uses what it learns to size an opening bet after the flop when you can still respond. It models one opponent’s response, even at a larger table. With two or more opponents still in the hand, R16 Open deals their cards together to estimate its share of the pot. It uses that estimate to decide when to call or bet. After a hand with a qualifying bet, the table shows the actual size alongside the size the same agent would have chosen with empty memory. [Read the agent code](./src/game/juryAgents.ts)
 
 ## Measurements
 
 | What was tested | What happened |
 | --- | --- |
 | Does R16 Open learn from repeated calls? | After 240 calls at a price of 25 chips into a pot of 20, its estimated chance of a raise fell from **8.00% to 1.68%**. Reproduce it with `pnpm exec tsx scripts/agent-check.ts`. |
-| Do the agents win more chips? | All three beat the fixed **Solid** strategy in two six-seat simulations on matched deals. R16 Open gained **8.81** and **11.62 big blinds per 100 hands**. It also beat Solid with learning switched off. Its observations changed its bet in **0 of 260** and **10 of 726** opportunities. These runs leave the gain from learning itself unresolved. |
-| What changed against outside strategies? | Against one outside strategy, all three agents’ intervals for the gain over Solid included zero. In a field with an outside opponent who raises, all three earned more than Solid. R16 Open’s observations changed its bet in **0 of 701** opportunities there. [Full results and replay instructions](./docs/AGENT_RESULTS.md) |
+| How does R16 Open 1.3.0 play in multiway pots? | On **307,200 matched six-seat deals** it gained **13.87 big blinds per 100 hands** over the previous R16 Open (95% interval **+11.82 to +15.96**). Its overall decision p95 went from **19.25 to 20.21 µs** on Apple M4. [Results and test conditions](./docs/AGENT_RESULTS.md#r16-open-130) |
+| Do the earlier agents win more chips than Solid? | In release 1.2.1, all three beat the fixed **Solid** strategy in two six-seat simulations on matched deals. R16 Open gained **8.81** and **11.62 big blinds per 100 hands**. It also beat Solid with learning switched off. Its observations changed its bet in **0 of 260** and **10 of 726** opportunities. These runs leave the gain from learning itself unresolved. |
+| How did release 1.2.1 do against outside strategies? | Against one outside strategy, all three agents’ intervals for the gain over Solid included zero. In a field with an outside opponent who raises, all three earned more than Solid. R16 Open’s observations changed its bet in **0 of 701** opportunities there. [Full results and replay instructions](./docs/AGENT_RESULTS.md) |
 | Does the coach work offline? | After warm-up, Chrome Stable returned **5 of 5 fresh Gemini Nano answers** on the public site with the tab offline and zero network requests. A local build also returned **5 of 5**. These checks measure coach operation. A learning benefit for human players has yet to be measured. [Device, cloud and rule-book results](./docs/COACH.md) |
 
 ## Run locally
