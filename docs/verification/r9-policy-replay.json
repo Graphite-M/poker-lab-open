@@ -1,0 +1,35 @@
+{
+  "protocol": "deterministic-full-session-action-parity-v1",
+  "table": "6-max no-limit hold-em",
+  "opponentStyles": [
+    "schema",
+    "solid",
+    "station",
+    "maniac",
+    "rock"
+  ],
+  "repeatsPerStyle": 12,
+  "handsPerSession": 30,
+  "sessionsCompleted": 60,
+  "handsCompleted": 1800,
+  "seats": 6,
+  "startingStack": 1000,
+  "blinds": [
+    5,
+    10
+  ],
+  "compared": [
+    "action type",
+    "bet/raise total",
+    "shared actor view",
+    "shared public history",
+    "shared pre-drawn strategy variate"
+  ],
+  "coldRiverGuardOpportunities": 41,
+  "warmRiverGuardOpportunities": 1,
+  "coldChangedProposals": 33,
+  "coldAllInsPrevented": 15,
+  "policyDecisionsCompared": 13315,
+  "actionMismatches": 0,
+  "historicalOriginalGuardSha256": "1934d307183ba4d6a2d5b9e6cf11e0a619f021a0530d2d67d2c79f7b12ffb03e"
+}

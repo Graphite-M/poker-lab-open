@@ -1,13 +1,33 @@
-import { StrictMode } from 'react';
+import { lazy, StrictMode, Suspense, useEffect, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { currentPracticePage, onPracticeNavigation } from './app/practiceNavigation';
 import { applyDeck, storedDeck } from './ui/deck';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 import './index.css';
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('The page is missing its root element');
 
-if (new URLSearchParams(window.location.search).has('nano-check')) {
+const R9Lab = lazy(() => import('./r9-lab/R9Lab').then(({ R9Lab }) => ({ default: R9Lab })));
+
+function PokerLabPages() {
+  const page = useSyncExternalStore(onPracticeNavigation, currentPracticePage);
+  useEffect(() => {
+    document.title = page === 'lab' ? 'Compare two styles · Poker Lab' : 'Poker Lab';
+  }, [page]);
+  if (page !== 'lab') return <App openTable={page === 'table'} />;
+  return (
+    <ErrorBoundary>
+      <Suspense fallback={<p role="status">Loading R9…</p>}>
+        <R9Lab />
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
+
+const params = new URLSearchParams(window.location.search);
+if (params.has('nano-check')) {
   void import('./coach/NanoBatchPage').then(({ renderNanoBatchPage }) => {
     renderNanoBatchPage();
   }).catch((error: unknown) => {
@@ -18,7 +38,7 @@ if (new URLSearchParams(window.location.search).has('nano-check')) {
   applyDeck(storedDeck());
   createRoot(root).render(
     <StrictMode>
-      <App />
+      <PokerLabPages />
     </StrictMode>,
   );
 }

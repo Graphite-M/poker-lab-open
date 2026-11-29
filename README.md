@@ -1,55 +1,51 @@
 <h1 align="center"><img src="./docs/media/poker-lab.svg" width="100%" alt="Poker Lab" /></h1>
 
-<p align="center">Play Texas hold’em against local agents, review a finished hand with Gemini, and see what a river call costs in chips.</p>
+<p align="center">Play Texas hold’em against LEM R9. See how your bets change its decisions, then review a finished hand with Gemini.</p>
 
 <p align="center">
-  <a href="https://poker-lab-hackathon.web.app/"><img src="./docs/media/open-demo.svg" width="186" height="44" alt="Open live demo" /></a>
-  <a href="./src/game/juryAgents.ts"><img src="./docs/media/browse-source.svg" width="182" height="44" alt="Browse source" /></a>
+  <a href="https://poker-lab-hackathon.web.app/?play-table"><img src="./docs/media/open-demo.svg" width="186" height="44" alt="Open live demo" /></a>
+  <a href="./src/game/r9/guard.ts"><img src="./docs/media/browse-source.svg" width="182" height="44" alt="Browse source" /></a>
 </p>
 <p align="center">
   <a href="#try-it-in-three-minutes"><img src="./docs/media/nav-walkthrough.svg" width="132" height="32" alt="Walkthrough" /></a>
-  <a href="#the-three-open-agents"><img src="./docs/media/nav-agents.svg" width="93" height="32" alt="Agents" /></a>
+  <a href="#how-r9-chooses-a-move"><img src="./docs/media/nav-agents.svg" width="93" height="32" alt="R9 lab" /></a>
   <a href="#measurements"><img src="./docs/media/nav-results.svg" width="98" height="32" alt="Results" /></a>
   <a href="#run-locally"><img src="./docs/media/nav-setup.svg" width="88" height="32" alt="Setup" /></a>
 </p>
 
-[![The six-seat R16 Open table. You hold jack-ten of clubs and face a 225-chip bet on a five-ace-five flop.](./docs/media/play-table.webp)](https://poker-lab-hackathon.web.app/)
+[![A six-seat Poker Lab table with LEM R9, the community cards and the player’s legal actions.](./docs/media/r9-table.webp)](https://poker-lab-hackathon.web.app/?play-table)
 
 ## Try it in three minutes
 
-1. **Make a river decision.** On your first visit, choose **Call 40**. The pot holds 140 chips after the bet. Against the range in this exercise, your estimated share of the pot after calling is 13%. Calling costs **16 chips on average** compared with folding.
-2. **Review a finished hand.** Open **Stats → Load demo hands → Jack-four**. Choose your river move, then **Review hand**. Here the call costs 400 with 915 already in the pot. You need about 30% to break even. Your estimated share against the exercise’s range is about 1%.
-3. **See where the coach’s question came from.** Read the source above the follow-up question. In **King-eight**, Gemini can also suggest a different river bet. Poker Lab checks the amount and calculates whether the new price changes your decision. If you choose cloud coaching, **What is sent** lets you inspect the details first.
+1. **Compare two styles.** Both copies of R9 hold **7♣ 6♣** on the same river with 20 chips in the pot. Against a fictional player who folded to its three previous pot-sized bets, R9 bets **20**. Against one who called all three, R9 **checks**. Inspect the offers and both moves in the [R9 lab](https://poker-lab-hackathon.web.app/?r9-lab).
+2. **Play a hand.** Open **Play Table**. The default table seats six including you. **Players** lets you choose from two to nine. Each preset opponent runs its own R9 locally. A Style Twin uses the playing style saved for that seat.
+3. **Review a decision.** Finish a hand, then choose **Review hand**. For a repeatable example, open **Stats → Load demo hands → Jack-four**. Choose your river move and open the review. The source label tells you where the follow-up question came from.
 
-| Read the river | See the cost of calling | Choose a table opponent |
+| Compare R9’s decisions | Make a river call | Read its cost |
 | :---: | :---: | :---: |
-| ![The practice board shows 140 chips in the pot and 40 to call.](./docs/media/river-price.webp) | ![After Call 40, the exercise explains the 16-chip average loss.](./docs/media/call-result.webp) | ![The Compare agents panel explains all three playing styles.](./docs/media/compare-agents.webp) |
+| [![Two R9 decisions on the same cards.](./docs/media/r9-lab.webp)](https://poker-lab-hackathon.web.app/?r9-lab) | ![The practice hand offers Fold or Call 40.](./docs/media/river-price.webp) | ![Calling costs 16 chips on average against the exercise’s stated range.](./docs/media/call-result.webp) |
 
-## The three Open agents
+## How R9 chooses a move
 
-At **Play Table**, **Players** counts everyone, including you. Choose two for heads-up play or up to nine for a full table. The default is six. Changes take effect on the next hand. Open **Compare agents** to see the differences. Keep the same policy across hands to carry its observations forward.
+R9 learns from public bets and responses. After the flop, when only R9 and the player remain and R9 can open the betting, it compares checking with legal bet sizes. It considers both the chips at stake now and whether observing the response could change a later decision. Elsewhere it uses its base playing style.
 
-| Agent | How it learns from your play |
-| --- | --- |
-| **R14 Open** | Counts how often you fold, call or raise. Your responses to similar bet sizes carry the most weight. |
-| **R15 Open** | Updates a small neural network as you play. It uses the bet size and the betting round to predict your response. |
-| **R16 Open** | Starts with a default prediction. As it sees more responses at similar prices, it gives your pattern more weight. Repeated calls lower its estimate that you will raise. |
+On the river, R9 needs to have seen that player respond to one of its own heads-up river bets before it can replace a base move with an all-in. An all-in already chosen by its base strategy remains legal. Gemini acts as the coach after the hand. [Original R9 decision code](./src/game/r9/guard.ts) · [Play the comparison](https://poker-lab-hackathon.web.app/?r9-lab)
 
-Each agent sees its own cards and public actions. It uses what it learns to size an opening bet after the flop when you can still respond. It models one opponent’s response, even at a larger table. With two or more opponents still in the hand, R16 Open deals their cards together to estimate its share of the pot. It uses that estimate to decide when to call or bet. After a hand with a qualifying bet, the table shows the actual size alongside the size the same agent would have chosen with empty memory. [Read the agent code](./src/game/juryAgents.ts)
+The original six-seat table is included under Apache 2.0. Its public build reproduced all **718 public actions** and every seat’s net result across **48 fixed hands**. Run `pnpm r9-reference` to follow a hand through to the payout. [Six-seat table](./src/game/r9/six-seat/table.ts) · [Replay command](./scripts/r9-reference.ts) · [Replay results](./docs/verification/r9-table-replay.json)
 
 ## Measurements
 
-| What was tested | What happened |
+| Question | Result |
 | --- | --- |
-| Does R16 Open learn from repeated calls? | After 240 calls at a price of 25 chips into a pot of 20, its estimated chance of a raise fell from **8.00% to 1.68%**. Reproduce it with `pnpm exec tsx scripts/agent-check.ts`. |
-| How does R16 Open 1.3.0 play in multiway pots? | On **307,200 matched six-seat deals** it gained **13.87 big blinds per 100 hands** over the previous R16 Open (95% interval **+11.82 to +15.96**). Its overall decision p95 went from **19.25 to 20.21 µs** on Apple M4. [Results and test conditions](./docs/AGENT_RESULTS.md#r16-open-130) |
-| Do the earlier agents win more chips than Solid? | In release 1.2.1, all three beat the fixed **Solid** strategy in two six-seat simulations on matched deals. R16 Open gained **8.81** and **11.62 big blinds per 100 hands**. It also beat Solid with learning switched off. Its observations changed its bet in **0 of 260** and **10 of 726** opportunities. These runs leave the gain from learning itself unresolved. |
-| How did release 1.2.1 do against outside strategies? | Against one outside strategy, all three agents’ intervals for the gain over Solid included zero. In a field with an outside opponent who raises, all three earned more than Solid. R16 Open’s observations changed its bet in **0 of 701** opportunities there. [Full results and replay instructions](./docs/AGENT_RESULTS.md) |
-| Does the coach work offline? | After warm-up, Chrome Stable returned **5 of 5 fresh Gemini Nano answers** on the public site with the tab offline and zero network requests. A local build also returned **5 of 5**. These checks measure coach operation. A learning benefit for human players has yet to be measured. [Device, cloud and rule-book results](./docs/COACH.md) |
+| What did the river safeguard achieve? | In the original six-seat R9 study, 256 solved check-or-all-in boards were tested with no prior response. The safeguard reduced average loss relative to the best reply from **7.07% to 2.49% of the starting pot**. |
+| Does this release make the same decisions there? | Across all **4,096 decisions** on those 256 boards, the public policy matched the original R9 each time. It kept **1,596** base all-ins and blocked **2,500** proposed changes to all-in. [Decision replay](./docs/verification/r9-decision-parity.json) |
+| Did R9 win more over whole hands? | On **211,200 paired six-seat deals**, the estimated gain from the safeguard was **+0.16 big blinds per 100 hands**. The 95% interval ran from **−0.07 to +0.39**, leaving the overall gain uncertain. [Study figures](./docs/verification/r9-river.json) |
+| Does R9 match in ordinary play? | The public adapter and the original policy chose the same action and amount in **13,315 decisions** across **1,800 synthetic six-seat hands**. Both received the same cards, public actions and random draw for each decision. [Full-hand decision replay](./docs/verification/r9-policy-replay.json) |
+| Can the coach run offline? | In the earlier 1.2.1 release, a prepared Chrome Stable profile produced five fresh Gemini Nano answers on each of two origins with both tabs offline. You can run the same five synthetic hands on your own device. [Coach checks and instructions](./docs/COACH.md) |
 
 ## Run locally
 
-[Download Poker Lab](https://github.com/Graphite-M/poker-lab-open/releases/latest/download/Poker-Lab.zip), extract it and follow **PLAY.md**. To build from source, use Node.js 22.12 or newer and pnpm 10.22. Run these commands from a fresh clone.
+[Download Poker Lab](https://github.com/Graphite-M/poker-lab-open/releases/download/v1.4.0/Poker-Lab.zip), extract it and follow **PLAY.md**. To build from source, use Node.js 22.12 or newer and pnpm 10.22.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -57,16 +53,14 @@ pnpm build
 pnpm preview
 ```
 
-Open **http://127.0.0.1:4710/**. Use `pnpm dev` for development, `pnpm test` for the test suite and `pnpm lint` for static checks. The table, exercises and rule-book coach work without credentials. Gemini Nano needs a compatible Chrome profile with its model installed. Cloud coaching requires Firebase configuration. [Coach setup](./docs/COACH.md) · [Verify a build against the live demo](./scripts/verify-demo.mjs)
+Open **http://127.0.0.1:4710/**. Use `pnpm dev` for development, `pnpm test` for the tests and `pnpm lint` for static checks. The table, R9 lab, exercises and rule-book coach run without credentials. Gemini Nano needs a supported Chrome profile with its model installed. Cloud coaching requires Firebase configuration. [Coach setup](./docs/COACH.md) · [Check a build against the live demo](./scripts/verify-demo.mjs)
 
 ## Privacy and licensing
 
-Play with practice chips or study a completed hand. You can play without an account. Completed hands stay in your browser unless you choose to send one decision summary to the cloud coach. Cards and amounts can identify a hand even when names are omitted.
-
-The application, all three Open agents and the 1,400 original exercises use Apache 2.0. External components retain their own licenses. [Source and licenses](./docs/PROVENANCE.md) · [Third-party notices](./NOTICE)
+Play with practice chips. Completed hands stay in the browser unless you choose to send a decision summary to the cloud coach. You can inspect **What is sent** before deciding. The R9 comparison uses fictional hands and runs on your device. [Source and licenses](./docs/PROVENANCE.md) · [Third-party notices](./NOTICE)
 
 <p align="center">
-  <a href="https://poker-lab-hackathon.web.app/">Play Poker Lab</a> ·
+  <a href="https://poker-lab-hackathon.web.app/?play-table">Play Poker Lab</a> ·
   <a href="./docs/RIVER_PRICE.md">River call exercise</a> ·
   <a href="./docs/SHOWDOWN_PRACTICE.md">Practice hands</a> ·
   <a href="./LICENSE">License</a>

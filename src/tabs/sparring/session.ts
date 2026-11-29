@@ -1,7 +1,7 @@
 import type { ClonedOpponentProfile } from '../../analysis/opponents';
 import { replayHero, type HeroDecision } from '../../analysis/replay';
 import { sessionRng } from '../../app/session';
-import type { Card, Rng } from '../../core/cards';
+import { createRng, type Card, type Rng } from '../../core/cards';
 import type { PositionGroup } from '../../core/positions';
 import {
   adaptProfileToHero,
@@ -14,14 +14,7 @@ import {
   type HeroTendencies,
 } from '../../game/adaptive';
 import { BOTS, decide, type StyleId, type StyleProfile } from '../../game/bots';
-import {
-  createOpenAgentMemory,
-  decideOpenAgent,
-  type OpenAgentDecisionAudit,
-  observeOpenAgentAction,
-  type OpenAgentMemory,
-  type OpenAgentVersion,
-} from '../../game/juryAgents';
+import { createR9Agent, type R9Agent } from '../../game/r9/agent';
 import { Hand, type ActionType, type DecisionView, type PlayerAction, type Street } from '../../game/engine';
 import { recordHand, type HandRecord } from '../../game/record';
 import { saveHands } from '../../storage/handStore';
@@ -48,17 +41,10 @@ export const HERO_SEAT = 0;
 export const BIG_BLIND = 10;
 const SMALL_BLIND = 5;
 const STACK_BIG_BLINDS = 100;
+const R9_TARGET_SEAT = HERO_SEAT;
 
 export type Pace = 'slow' | 'fast';
 const AGENT_DELAY_MS: Record<Pace, number> = { slow: 750, fast: 220 };
-export type TableAgentPolicy = 'style' | OpenAgentVersion;
-export const TABLE_AGENT_POLICY_OPTIONS: readonly { value: TableAgentPolicy; label: string; description: string }[] = [
-  { value: 'style', label: 'Style', description: 'Each seat uses its assigned playing style. Adaptive lets the preset agents adjust to your play.' },
-  { value: 'r14', label: 'R14 Open', description: 'Counts how often you fold, call or raise. Your responses to similar bet sizes count most.' },
-  { value: 'r15', label: 'R15 Open', description: 'Trains a small neural network as you play. It uses the bet size and betting round to predict your response.' },
-  { value: 'r16', label: 'R16 Open', description: 'Starts with a default prediction. Once it has seen enough responses to similar bets, it gradually gives your pattern more weight.' },
-];
-
 export type TablePhase = 'heroTurn' | 'agentTurn' | 'handFinished';
 
 export type SeatAgentInput = ClonedOpponentProfile | SeatAgentConfig | StyleId | { style: StyleId; name?: string };
@@ -68,7 +54,9 @@ export interface SparringSessionOptions {
   tableSize?: number;
   adaptiveEnabled?: boolean;
   persistSettings?: boolean;
-  agentPolicy?: TableAgentPolicy;
+  /** Test seams; production keeps independent per-seat learner and policy RNG streams. */
+  r9AgentFactory?: (seat: number) => R9Agent;
+  r9RandomForSeat?: (seat: number) => Rng;
 }
 
 export interface SeatView {
@@ -92,15 +80,14 @@ export interface SeatView {
 export interface FinishedHand {
   record: HandRecord;
   agentRead: { summary: AdaptationSummary; tendencies: HeroTendencies } | null;
-  openAgentBet: OpenAgentBetTrace | null;
 }
 
-export interface OpenAgentBetTrace {
-  seatName: string;
-  street: Exclude<Street, 'preflop'>;
-  actualTo: number;
-  emptyMemoryTo: number;
-  publicObservations: number;
+export interface R9LearningSummary {
+  learners: number;
+  observations: number;
+  decisions: number;
+  eligible: number;
+  changed: number;
 }
 
 export interface TableView {
@@ -122,10 +109,7 @@ export interface TableView {
   problem: string | null;
   seatAgents: readonly SeatAgentConfig[];
   nextTableSize: number;
-  agentPolicy: TableAgentPolicy;
-  pendingAgentPolicy: TableAgentPolicy | null;
-  agentResponses: number;
-  agentPolicyDecisions: number;
+  r9Learning: R9LearningSummary;
   adaptiveEnabled: boolean;
   heroTendencies: HeroTendencies;
   adaptationSummary: AdaptationSummary;
@@ -134,6 +118,16 @@ export interface TableView {
 }
 
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+function freshR9Random(): Rng {
+  const seed = new Uint32Array(1);
+  if (globalThis.crypto?.getRandomValues !== undefined) {
+    globalThis.crypto.getRandomValues(seed);
+  } else {
+    seed[0] = (Date.now() ^ Math.floor(Math.random() * 0x1_0000_0000)) >>> 0;
+  }
+  return createRng(seed[0] ?? Date.now());
+}
 
 function normalizeSeatAgent(input: SeatAgentInput): SeatAgentConfig {
   if (typeof input === 'string') {
@@ -201,12 +195,11 @@ export class SparringSession {
   private tableSize: number;
   private nextTableSize: number;
   private adaptiveState: boolean;
-  private policyState: TableAgentPolicy;
-  private pendingPolicyState: TableAgentPolicy | null = null;
-  private policyMemories: OpenAgentMemory[];
-  private policyResponses: number[];
-  private policyDecisions = 0;
-  private handOpenAgentBet: OpenAgentBetTrace | null = null;
+  private readonly r9AgentFactory: (seat: number) => R9Agent;
+  private readonly r9RandomForSeat: (seat: number) => Rng;
+  private r9Agents: R9Agent[];
+  private r9Randoms: Rng[];
+  private skipR9FinishHandNumber: number | null = null;
   private tendenciesState: HeroTendencies = createHeroTendencies();
   private view: TableView;
   private readonly persistSettings: boolean;
@@ -229,9 +222,10 @@ export class SparringSession {
       options.seatAgents.forEach((agent, index) => { this.agentsState[index] = cloneSeatAgent(agent); });
     }
     this.adaptiveState = options.adaptiveEnabled ?? true;
-    this.policyState = options.agentPolicy ?? 'r16';
-    this.policyMemories = this.newPolicyMemories(this.policyState);
-    this.policyResponses = Array(MAX_OPPONENTS).fill(0) as number[];
+    this.r9AgentFactory = options.r9AgentFactory ?? (() => createR9Agent());
+    this.r9RandomForSeat = options.r9RandomForSeat ?? (() => freshR9Random());
+    this.r9Agents = Array.from({ length: MAX_OPPONENTS }, (_, index) => this.r9AgentFactory(index + 1));
+    this.r9Randoms = Array.from({ length: MAX_OPPONENTS }, (_, index) => this.r9RandomForSeat(index + 1));
     this.hand = this.deal();
     this.view = this.buildView();
   }
@@ -264,16 +258,6 @@ export class SparringSession {
     return this.view.adaptiveEnabled;
   }
 
-  get agentPolicy(): TableAgentPolicy {
-    return this.view.agentPolicy;
-  }
-
-  /** Selects a table policy and starts fresh per-seat observations for that policy. */
-  setAgentPolicy(policy: TableAgentPolicy): void {
-    this.pendingPolicyState = policy === this.policyState ? null : policy;
-    this.publish();
-  }
-
   setTableSize(players: number): void {
     if (!validTableSize(players) || this.nextTableSize === players) return;
     this.nextTableSize = players;
@@ -281,14 +265,12 @@ export class SparringSession {
     this.publish();
   }
 
-  /** Clears observations used by the selected open-agent policy. */
+  /** Clears each preset seat's R9 learning state and independent policy RNG. */
   resetAgentLearning(): void {
     this.cancelTimer();
     this.epoch += 1;
-    this.policyMemories = this.newPolicyMemories(this.policyState);
-    this.policyResponses = Array(MAX_OPPONENTS).fill(0) as number[];
-    this.policyDecisions = 0;
-    this.handOpenAgentBet = null;
+    this.resetR9Agents();
+    this.skipR9FinishHandNumber = this.hand.finished ? null : this.handNumber;
     this.publish();
     this.schedule();
   }
@@ -300,32 +282,21 @@ export class SparringSession {
   /** Plays the hero's action. Ignored when it is not the hero's turn. */
   act(action: PlayerAction): void {
     if (this.hand.finished || this.hand.toAct !== HERO_SEAT) return;
-    const heroView = this.hand.view();
-    const offer = [...this.hand.log]
-      .reverse()
-      .find((entry) => entry.street === this.hand.street && (entry.type === 'bet' || entry.type === 'raise'));
-    this.apply(action, () => {
-      if (offer !== undefined) this.observePlayerResponse(action, heroView, offer.seat);
-    });
+    this.apply(action);
   }
 
   nextHand(): void {
     if (!this.hand.finished) return;
     this.cancelTimer();
     this.epoch += 1;
-    if (this.pendingPolicyState !== null) {
-      this.policyState = this.pendingPolicyState;
-      this.pendingPolicyState = null;
-      this.policyMemories = this.newPolicyMemories(this.policyState);
-      this.policyResponses = Array(MAX_OPPONENTS).fill(0) as number[];
-      this.policyDecisions = 0;
-    }
+    const sizeChanged = this.tableSize !== this.nextTableSize;
     this.tableSize = this.nextTableSize;
+    if (sizeChanged) this.resetR9Agents();
     this.button = (this.button + 1) % this.tableSize;
     this.handNumber += 1;
+    this.skipR9FinishHandNumber = null;
     this.review = [];
     this.finishedHand = null;
-    this.handOpenAgentBet = null;
     this.hand = this.deal();
     this.publish();
     this.schedule();
@@ -339,10 +310,7 @@ export class SparringSession {
     this.cancelTimer();
     this.epoch += 1;
     this.agentsState[seatIdx - 1] = normalizeSeatAgent(agent);
-    if (this.policyState !== 'style') {
-      this.policyMemories[seatIdx - 1] = createOpenAgentMemory(this.policyState);
-      this.policyResponses[seatIdx - 1] = 0;
-    }
+    if (this.hand.finished) this.resetR9Seat(seatIdx);
     if (this.persistSettings) saveSeatLineup(this.agentsState);
     this.redealForLineupChange();
   }
@@ -352,12 +320,8 @@ export class SparringSession {
     this.cancelTimer();
     this.epoch += 1;
     this.agentsState = defaultSeatLineup(MAX_OPPONENTS);
-    this.policyMemories = this.newPolicyMemories(this.policyState);
-    this.policyResponses = Array(MAX_OPPONENTS).fill(0) as number[];
-    this.policyDecisions = 0;
-    this.handOpenAgentBet = null;
     if (this.persistSettings) saveSeatLineup(this.agentsState);
-    this.redealForLineupChange();
+    this.redealForLineupChange(true);
   }
 
   /** Toggles live online session adaptation across table agents without timer races. */
@@ -379,15 +343,18 @@ export class SparringSession {
     this.schedule();
   }
 
-  private redealForLineupChange(): void {
+  private redealForLineupChange(resetLearning = false): void {
+    const abandonedHand = !this.hand.finished;
+    const priorTableSize = this.tableSize;
     if (this.hand.finished) {
       this.tableSize = this.nextTableSize;
       this.button = (this.button + 1) % this.tableSize;
       this.handNumber += 1;
     }
+    if (resetLearning || abandonedHand || this.tableSize !== priorTableSize) this.resetR9Agents();
+    if (abandonedHand) this.skipR9FinishHandNumber = null;
     this.review = [];
     this.finishedHand = null;
-    this.handOpenAgentBet = null;
     this.problem = null;
     this.hand = this.deal();
     this.publish();
@@ -399,7 +366,7 @@ export class SparringSession {
     return new Hand({
       seats: [
         { name: 'You', stack },
-        ...this.agentsState.slice(0, this.tableSize - 1).map((agent, index) => ({ name: this.playingSeatName(agent, index), stack })),
+        ...this.agentsState.slice(0, this.tableSize - 1).map((agent) => ({ name: this.playingSeatName(agent), stack })),
       ],
       button: this.button,
       smallBlind: SMALL_BLIND,
@@ -408,29 +375,30 @@ export class SparringSession {
     });
   }
 
-  private playingSeatName(agent: SeatAgentConfig, index: number): string {
-    if (this.policyState !== 'style' && agent.kind === 'preset') {
-      return `R${this.policyState.slice(1)} Open ${String(index + 1)}`;
-    }
+  private playingSeatName(agent: SeatAgentConfig): string {
     return agent.name;
   }
 
-  private newPolicyMemories(policy: TableAgentPolicy): OpenAgentMemory[] {
-    if (policy === 'style') return [];
-    return Array.from({ length: MAX_OPPONENTS }, () => createOpenAgentMemory(policy));
+  private resetR9Seat(seat: number): void {
+    this.r9Agents[seat - 1] = this.r9AgentFactory(seat);
+    this.r9Randoms[seat - 1] = this.r9RandomForSeat(seat);
   }
 
-  private observePlayerResponse(action: PlayerAction, heroView: DecisionView, offerSeat: number): void {
-    if (this.policyState === 'style' || heroView.toCall <= 0 || !heroView.legal.canRaise) return;
-    if (!['fold', 'call', 'raise'].includes(action.type)) return;
-    if (offerSeat === HERO_SEAT) return;
-    const config = this.agentsState[offerSeat - 1];
-    const memory = this.policyMemories[offerSeat - 1];
-    if (config === undefined || config.kind === 'twin' || memory === undefined) return;
+  private resetR9Agents(): void {
+    for (let seat = 1; seat < this.tableSize; seat += 1) this.resetR9Seat(seat);
+  }
 
-    const priceToPot = heroView.toCall / Math.max(heroView.pot - heroView.toCall, heroView.bigBlind);
-    observeOpenAgentAction(memory, heroView, action, { priceToPot, raiseAvailable: heroView.legal.canRaise });
-    this.policyResponses[offerSeat - 1] = (this.policyResponses[offerSeat - 1] ?? 0) + 1;
+  private r9LearningSummary(): R9LearningSummary {
+    const metrics = this.agentsState.slice(0, this.tableSize - 1)
+      .flatMap((config, index) => config.kind === 'preset' ? [this.r9Agents[index]?.metrics()] : [])
+      .filter((entry): entry is NonNullable<typeof entry> => entry !== undefined);
+    return metrics.reduce<R9LearningSummary>((summary, metric) => ({
+      learners: summary.learners + 1,
+      observations: summary.observations + metric.publicObservations,
+      decisions: summary.decisions + metric.decisions,
+      eligible: summary.eligible + metric.r3Eligible,
+      changed: summary.changed + metric.changedFromBase,
+    }), { learners: 0, observations: 0, decisions: 0, eligible: 0, changed: 0 });
   }
 
   private apply(action: PlayerAction, afterApplied?: () => void): void {
@@ -478,54 +446,41 @@ export class SparringSession {
       heroInBlinds: heroSeat.position === 'sb' || heroSeat.position === 'bb',
     });
     const styleId: StyleId = config.kind === 'preset' ? config.style : 'solid';
-    const memory = this.policyMemories[seat - 1];
-    const heroCanRespond = !heroSeat.folded && !heroSeat.allIn && heroSeat.stack > 0;
-    let action: PlayerAction;
-    if (this.policyState !== 'style' && config.kind === 'preset') {
-      if (heroCanRespond && memory !== undefined) {
-        this.policyDecisions += 1;
-        const audits: OpenAgentDecisionAudit[] = [];
-        action = decideOpenAgent(this.policyState, view, this.rng, memory, (nextAudit) => {
-          audits.push(nextAudit);
-        });
-        const audit = audits[0];
-        if (action.type === 'bet' && view.currentBet === 0 && audit !== undefined) {
-          const actualTo = action.to;
-          const emptyMemoryTo = audit.emptyMemoryAction.to;
-          const street = view.street;
-          const seatName = this.hand.seats[seat]?.name;
-          if (actualTo !== undefined && emptyMemoryTo !== undefined && street !== 'preflop' && seatName !== undefined) {
-            this.handOpenAgentBet = {
-              seatName,
-              street,
-              actualTo,
-              emptyMemoryTo,
-              publicObservations: this.policyResponses[seat - 1] ?? 0,
-            };
-          }
-        }
-      } else {
-        action = decide(BOTS.solid, view, this.rng);
-      }
-    } else {
-      action = decide(createStyleAgent(effectiveProfile, styleId), view, this.rng);
+    const base = decide(createStyleAgent(effectiveProfile, styleId), view, this.rng);
+    const learner = config.kind === 'preset' ? this.r9Agents[seat - 1] : undefined;
+    let action = base;
+    if (learner !== undefined) {
+      const otherLiveSeats = this.hand.seats
+        .map((opponent, index) => ({ opponent, index }))
+        .filter(({ opponent, index }) => index !== seat && !opponent.folded);
+      const nextSeat = otherLiveSeats.length === 1 && otherLiveSeats[0]?.index === R9_TARGET_SEAT
+        ? R9_TARGET_SEAT
+        : null;
+      action = learner.choose(view, R9_TARGET_SEAT, nextSeat, base, (this.r9Randoms[seat - 1] ?? freshR9Random())());
     }
     this.apply(action);
   }
 
   private finalize(): void {
+    if (this.finishedHand !== null) return;
     const playedAt = Date.now();
     const record = recordHand(this.hand, HERO_SEAT, `sp-${playedAt.toString(36)}-${String(this.handNumber)}`, playedAt);
     this.review = replayHero(record);
     this.sessionHands += 1;
     this.sessionNet += record.heroNet;
     this.tendenciesState = updateHeroTendencies(this.tendenciesState, record);
+    const publicActions = this.hand.log.map((action) => ({ ...action }));
+    if (this.skipR9FinishHandNumber !== this.handNumber) {
+      for (let index = 0; index < this.tableSize - 1; index += 1) {
+        if (this.agentsState[index]?.kind !== 'preset') continue;
+        this.r9Agents[index]?.finish(publicActions, this.handNumber - 1, index + 1, R9_TARGET_SEAT, this.tableSize);
+      }
+    }
     this.finishedHand = {
       record,
-      agentRead: this.adaptiveState && this.policyState === 'style'
+      agentRead: this.adaptiveState
         ? { summary: summarizeAdaptation(this.tendenciesState, true), tendencies: { ...this.tendenciesState } }
         : null,
-      openAgentBet: this.handOpenAgentBet,
     };
     this.persist(record).catch((error: unknown) => {
       this.problem = `Could not save hand: ${reasonOf(error)}`;
@@ -586,10 +541,7 @@ export class SparringSession {
       problem: this.problem,
       seatAgents: this.agentsState.slice(0, this.tableSize - 1).map(cloneSeatAgent),
       nextTableSize: this.nextTableSize,
-      agentPolicy: this.policyState,
-      pendingAgentPolicy: this.pendingPolicyState,
-      agentResponses: this.policyResponses.slice(0, this.tableSize - 1).reduce((sum, value) => sum + value, 0),
-      agentPolicyDecisions: this.policyDecisions,
+      r9Learning: this.r9LearningSummary(),
       adaptiveEnabled: this.adaptiveState,
       heroTendencies: { ...this.tendenciesState },
       adaptationSummary: summarizeAdaptation(this.tendenciesState, this.adaptiveState),

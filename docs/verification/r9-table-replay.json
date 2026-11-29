@@ -1,0 +1,21 @@
+{
+  "test": "Original LEM Poker Lite R9 six-seat source compared with its published six-seat entry",
+  "date": "2026-11-29",
+  "seeds": [
+    90517,
+    90518,
+    90519,
+    90520
+  ],
+  "handsPerSeed": 12,
+  "scriptedPlayer": "Check when legal, otherwise call.",
+  "results": {
+    "equivalent": true,
+    "handsCompared": 48,
+    "publicActionRowsCompared": 718,
+    "showdownsCompared": 46,
+    "allSeatPayoutVectorsCompared": true,
+    "payoutsZeroSum": true,
+    "hiddenOpponentCardsExposed": false
+  }
+}

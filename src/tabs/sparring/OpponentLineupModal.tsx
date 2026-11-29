@@ -21,7 +21,7 @@ import { AGENT_NAME, skippedSentence } from '../../text/en';
 import { InfoTip } from '../../ui/InfoTip';
 import { Button, Chip, IconButton, Segmented, Toggle } from '../../ui/primitives';
 import { PlayChipsLine } from '../../ui/PlayChipsNotice';
-import { DEFAULT_SEAT_AGENTS, sparring, TABLE_AGENT_POLICY_OPTIONS, type TableView } from './session';
+import { DEFAULT_SEAT_AGENTS, sparring, type TableView } from './session';
 import { closeOnEscape, containTabFocus } from './modalFocus';
 
 type ModalTab = 'seats' | 'clone';
@@ -310,11 +310,9 @@ export function OpponentLineupModal({ table, onClose }: OpponentLineupModalProps
             Agents &amp; Style Twins
           </h2>
           <div className="flex items-center gap-3">
-            {table.agentPolicy !== 'style' && (
-              <InfoTip term="open table agents">
-                Preset seats use the selected open policy. Style Twins keep their fixed profile. Preset style choices stay saved for Style mode.
-              </InfoTip>
-            )}
+            <InfoTip term="table agents">
+              Each preset seat has its own LEM R9 learner, updated from public actions when a hand ends. Style Twins keep their saved style. Editing seats during a hand or applying a new player count restarts table learning.
+            </InfoTip>
             <Segmented label="Section" options={TAB_OPTIONS} value={tab} onChange={setTab} compact />
             <IconButton label="Close" size={32} autoFocus onClick={onClose}>
               <X size={16} aria-hidden="true" />
@@ -344,11 +342,11 @@ export function OpponentLineupModal({ table, onClose }: OpponentLineupModalProps
                       <span className="min-w-0 max-w-full truncate text-[14.5px] font-semibold" title={playingName}>
                         {playingName}
                       </span>
-                      {agent.kind === 'preset' && table.agentPolicy !== 'style' ? (
-                        <Chip tone="accent">Saved style · {styleOf(agent)}</Chip>
+                      {agent.kind === 'preset' ? (
+                        <Chip tone="accent">LEM R9 · {styleOf(agent)}</Chip>
                       ) : !agent.name.startsWith(styleOf(agent)) && <Chip tone="accent">{styleOf(agent)}</Chip>}
                       <Chip tone={agent.kind === 'twin' ? 'gain' : 'plain'}>
-                        {agent.kind === 'twin' ? 'Style Twin · keeps its style' : table.agentPolicy === 'style' ? 'Preset agent' : 'Open agent'}
+                        {agent.kind === 'twin' ? 'Style Twin · keeps its style' : 'Preset agent'}
                       </Chip>
                       {agent.kind === 'twin' && (
                         <InfoTip term="a Style Twin">
@@ -371,10 +369,10 @@ export function OpponentLineupModal({ table, onClose }: OpponentLineupModalProps
                           changeSeat(seat, event.target.value);
                         }}
                       >
-                        <optgroup label={table.agentPolicy === 'style' ? 'Agents' : 'Saved Style presets'}>
+                        <optgroup label="Preset styles">
                           {DEFAULT_SEAT_AGENTS.map((preset, presetIndex) => (
                             <option key={preset.name} value={`preset:${String(presetIndex)}`}>
-                              {table.agentPolicy === 'style' ? preset.name : `Style slot · ${preset.name}`}
+                              {preset.name}
                             </option>
                           ))}
                         </optgroup>
@@ -395,42 +393,37 @@ export function OpponentLineupModal({ table, onClose }: OpponentLineupModalProps
               })}
             </ol>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-hair pt-5">
-              {table.agentPolicy === 'style' ? (
+              <div className="flex flex-wrap items-center gap-2">
                 <Toggle
-                  label="Adaptive Agents"
+                  label="Adaptive preset styles"
                   checked={table.adaptiveEnabled}
                   onChange={(on) => {
                     sparring.setAdaptiveEnabled(on);
                   }}
                 />
-              ) : (
-                <span className="text-[13px] text-chalk-soft">
-                  {TABLE_AGENT_POLICY_OPTIONS.find((option) => option.value === table.agentPolicy)?.label ?? 'Open policy'}
-                  {table.pendingAgentPolicy === null ? ' active' : ' active until next hand'}
-                </span>
-              )}
+                <InfoTip term="Adaptive preset styles">
+                  This changes preset agents’ base playing styles only. LEM R9 learning remains on and uses public actions from completed hands.
+                </InfoTip>
+              </div>
               <div className="flex flex-wrap gap-2">
-                {table.agentPolicy === 'style' ? (
-                  <Button
-                    disabled={table.adaptationSummary.handsTracked === 0}
-                    onClick={() => {
-                      sparring.resetAdaptation();
-                    }}
-                  >
-                    <RotateCcw size={14} aria-hidden="true" />
-                    Reset Read
-                  </Button>
-                ) : (
-                  <Button
-                    disabled={table.agentResponses === 0 && table.agentPolicyDecisions === 0}
-                    onClick={() => {
-                      sparring.resetAgentLearning();
-                    }}
-                  >
-                    <RotateCcw size={14} aria-hidden="true" />
-                    Reset learning
-                  </Button>
-                )}
+                <Button
+                  disabled={table.adaptationSummary.handsTracked === 0}
+                  onClick={() => {
+                    sparring.resetAdaptation();
+                  }}
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                  Reset Read
+                </Button>
+                <Button
+                  disabled={table.r9Learning.learners === 0 || (table.r9Learning.observations === 0 && table.r9Learning.decisions === 0)}
+                  onClick={() => {
+                    sparring.resetAgentLearning();
+                  }}
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                  Reset R9 learning
+                </Button>
                 <Button
                   onClick={() => {
                     sparring.resetLineup();

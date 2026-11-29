@@ -8,10 +8,11 @@ import {
   HERO_SEAT,
   SparringSession,
   profileToPlay,
+  type SparringSessionOptions,
   type SeatAgentConfig,
   type TableView,
-  type TableAgentPolicy,
 } from './session';
+import { createR9Agent, type R9Agent, type R9Trace } from '../../game/r9/agent';
 
 const STEP_MS = 800;
 const MAX_STEPS = 400;
@@ -19,9 +20,12 @@ const MAX_STEPS = 400;
 function newSession(
   seed = 1,
   persist: (record: HandRecord) => Promise<void> = () => Promise.resolve(),
-  agentPolicy: TableAgentPolicy = 'r16',
+  options: SparringSessionOptions = {},
 ): SparringSession {
-  return new SparringSession(createRng(seed), persist, { agentPolicy });
+  return new SparringSession(createRng(seed), persist, {
+    ...options,
+    r9RandomForSeat: options.r9RandomForSeat ?? ((seat) => createRng(seed ^ Math.imul(seat, 0x9e3779b1))),
+  });
 }
 
 /** Lets the bot timer run until the view satisfies the condition. */
@@ -294,7 +298,7 @@ describe('SparringSession', () => {
 
     session.resetLineup();
     expect(session.seatAgents).toEqual(DEFAULT_SEAT_AGENTS);
-    expect(session.getView().seats[1]?.name).toBe('R16 Open 1');
+    expect(session.getView().seats[1]?.name).toBe(DEFAULT_SEAT_AGENTS[0]?.name);
     clearSpy.mockRestore();
   });
 
@@ -335,129 +339,193 @@ describe('SparringSession', () => {
     expect(session.adaptationSummary.tag).toBeNull();
   });
 
-  it('runs each selected open policy in the six-seat table and keeps its choice visible', () => {
-    for (const policy of ['r14', 'r15', 'r16'] as const) {
-      const session = newSession(81, () => Promise.resolve(), policy);
-      expect(session.getView().agentPolicy).toBe(policy);
-      const unsubscribe = session.subscribe(() => undefined);
-
-      const finished = playHandWithHeroDecision(session);
-      expect(finished.agentPolicy).toBe(policy);
-      expect(finished.agentPolicyDecisions).toBeGreaterThan(0);
-      unsubscribe();
-    }
-  });
-
-  it('clears open-policy observations on selection changes and reset', () => {
-    const session = newSession(37);
-    expect(session.getView().agentPolicy).toBe('r16');
-    expect(session.getView().seats[1]?.name).toBe('R16 Open 1');
-    session.setAgentPolicy('r14');
-    expect(session.getView().agentPolicy).toBe('r16');
-    expect(session.getView().pendingAgentPolicy).toBe('r14');
-    expect(session.getView().seats[1]?.name).toBe('R16 Open 1');
-    expect(session.getView().agentResponses).toBe(0);
-    expect(session.getView().agentPolicyDecisions).toBe(0);
-
-    session.subscribe(() => undefined);
-    playHandWithHeroDecision(session);
-    session.nextHand();
-    expect(session.getView().agentPolicy).toBe('r14');
-    expect(session.getView().pendingAgentPolicy).toBeNull();
-    expect(session.getView().seats[1]?.name).toBe('R14 Open 1');
-    expect(session.getView().agentResponses).toBe(0);
-    expect(session.getView().agentPolicyDecisions).toBe(0);
-
-    session.setAgentPolicy('r15');
-    expect(session.getView().agentPolicy).toBe('r14');
-    expect(session.getView().pendingAgentPolicy).toBe('r15');
-    playHandWithHeroDecision(session);
-    session.nextHand();
-    expect(session.getView().agentPolicy).toBe('r15');
-    expect(session.getView().seats[1]?.name).toBe('R15 Open 1');
-    expect(session.getView().agentResponses).toBe(0);
-    session.resetAgentLearning();
-    expect(session.getView().agentResponses).toBe(0);
-    expect(session.getView().agentPolicyDecisions).toBe(0);
-  });
-
-  it('counts one legal hero response to the last open-agent bet', () => {
-    const session = newSession(12, () => Promise.resolve(), 'r16');
+  it.each([2, 6, 9])('uses the single R9 policy at a %i-player table', (players) => {
+    const session = newSession(81 + players, () => Promise.resolve(), { tableSize: players });
     const unsubscribe = session.subscribe(() => undefined);
-    let observed = false;
+    let finished = runUntil(session, heroTurnOrOver);
+    while (!finished.finished) {
+      const hero = finished.heroView;
+      if (hero === null) throw new Error('Expected the hero decision');
+      session.act(hero.legal.canCheck ? { type: 'check' } : { type: 'call' });
+      finished = runUntil(session, heroTurnOrOver);
+    }
 
-    for (let hand = 0; hand < 30 && !observed; hand += 1) {
-      let view = runUntil(session, heroTurnOrOver);
-      while (!view.finished) {
-        const hero = view.heroView;
+    expect(finished.seats).toHaveLength(players);
+    expect(finished.r9Learning.learners).toBe(players - 1);
+    expect(finished.r9Learning.decisions).toBeGreaterThan(0);
+    expect(finished.problem).toBeNull();
+    expect(finished.seats.slice(1).map((seat) => seat.name)).toEqual(finished.seatAgents.map((agent) => agent.name));
+    expect(finished.seats.reduce((sum, seat) => sum + (seat.net ?? 0), 0)).toBe(0);
+    unsubscribe();
+  });
+
+  it('changes an eligible legal action through R9 in a heads-up table', () => {
+    const changedTraces: R9Trace[] = [];
+    const session = newSession(42, () => Promise.resolve(), {
+      tableSize: 2,
+      adaptiveEnabled: false,
+      r9AgentFactory: () => {
+        const agent = createR9Agent();
+        const wrapper: R9Agent = {
+          choose(view, target, next, base, random) {
+            const selected = agent.choose(view, target, next, base, random);
+            const trace = agent.trace();
+            if (trace !== null && (trace.selected.type !== trace.base.type || trace.selected.to !== trace.base.to)) {
+              changedTraces.push(trace);
+            }
+            return selected;
+          },
+          finish(actions, handIndex, actor, target, seatCount) {
+            agent.finish(actions, handIndex, actor, target, seatCount);
+          },
+          metrics: () => agent.metrics(),
+          trace: () => agent.trace(),
+        };
+        return wrapper;
+      },
+    });
+    const unsubscribe = session.subscribe(() => undefined);
+    let finished = session.getView();
+
+    for (let hand = 0; hand < 24 && finished.r9Learning.changed === 0; hand += 1) {
+      finished = runUntil(session, heroTurnOrOver);
+      while (!finished.finished) {
+        const hero = finished.heroView;
         if (hero === null) throw new Error('Expected the hero decision');
-        if (hero.toCall > 0 && hero.legal.canRaise && hero.street !== 'preflop') {
-          const responsesBefore = session.getView().agentResponses;
-          session.act({ type: 'raise', to: 1 });
-          expect(session.getView().agentResponses).toBe(responsesBefore);
-          session.act({ type: 'fold' });
-          expect(session.getView().agentResponses).toBe(responsesBefore + 1);
-          observed = true;
-          break;
-        }
-        if (hero.toCall > 0) {
-          session.act(hero.street === 'preflop' && hero.legal.callAmount > 0 ? { type: 'call' } : { type: 'fold' });
-          view = runUntil(session, heroTurnOrOver);
-          continue;
-        }
-        session.act({ type: 'check' });
-        view = runUntil(session, heroTurnOrOver);
+        session.act(hero.legal.canCheck ? { type: 'check' } : { type: 'call' });
+        finished = runUntil(session, heroTurnOrOver);
       }
-      if (!observed && view.finished && hand < 29) {
+      if (finished.r9Learning.changed === 0 && hand < 23) {
         session.nextHand();
-        view = runUntil(session, heroTurnOrOver);
-        while (!view.finished && view.heroView?.toCall === 0) {
-          session.act({ type: 'check' });
-          view = runUntil(session, heroTurnOrOver);
-        }
+        finished = session.getView();
       }
     }
 
-    expect(observed).toBe(true);
+    expect(finished.r9Learning.changed).toBeGreaterThan(0);
+    expect(changedTraces.length).toBeGreaterThan(0);
+    expect(changedTraces.some((trace) => trace.reason === 'macro-r3' && trace.actorSeat === 1 && trace.targetSeat === HERO_SEAT && trace.nextSeat === HERO_SEAT)).toBe(true);
+    expect(finished.problem).toBeNull();
+    expect(finished.seats.reduce((sum, seat) => sum + (seat.net ?? 0), 0)).toBe(0);
     unsubscribe();
   });
 
-  it('reveals the last open-agent bet comparison only after a hand ends', () => {
-    const session = newSession(93, () => Promise.resolve(), 'r16');
-    const unsubscribe = session.subscribe(() => undefined);
-    let finishedWithLearnedBet: TableView | null = null;
+  it('finishes each preset learner once with only public actions, even when the hero folds', () => {
+    const agents: R9Agent[] = [];
+    const factory = (): R9Agent => {
+      const agent: R9Agent = {
+        choose: vi.fn((view, target, next, base) => {
+          void view;
+          void target;
+          void next;
+          return base;
+        }),
+        finish: vi.fn(),
+        metrics: () => ({
+          actorSeat: null, targetSeat: null, seatCount: null, decisions: 0, r3Eligible: 0,
+          changedFromBase: 0, publicObservations: 0, ownResponses: 0, fieldResponses: 0,
+          coldChangingProposals: 0, coldAllInProposals: 0, coldAllInsPrevented: 0,
+          observedRiverResponses: 0, lastCompletedHandIndex: -1,
+        }),
+        trace: () => null,
+      };
+      agents.push(agent);
+      return agent;
+    };
+    const session = newSession(19, () => Promise.resolve(), {
+      tableSize: 2,
+      r9AgentFactory: factory,
+    });
+    session.subscribe(() => undefined);
+    const turn = runUntil(session, (view) => view.heroView !== null || view.finished);
+    expect(turn.heroView).not.toBeNull();
+    session.setAdaptiveEnabled(false);
+    session.act({ type: 'fold' });
 
-    for (let hand = 0; hand < 30 && finishedWithLearnedBet === null; hand += 1) {
-      let view = runUntil(session, heroTurnOrOver);
-      while (!view.finished) {
-        expect(view.finishedHand).toBeNull();
-        const hero = view.heroView;
-        if (hero === null) throw new Error('Expected the hero decision');
-        const action = hero.legal.canCheck
-          ? { type: 'check' as const }
-          : hero.street === 'preflop' && hero.legal.callAmount > 0
-            ? { type: 'call' as const }
-            : { type: 'fold' as const };
-        session.act(action);
-        view = runUntil(session, heroTurnOrOver);
-      }
-      const trace = view.finishedHand?.openAgentBet;
-      if (trace !== null && trace !== undefined && trace.publicObservations > 0) finishedWithLearnedBet = view;
-      if (finishedWithLearnedBet === null) session.nextHand();
-    }
+    expect(session.getView().finished).toBe(true);
+    const firstAgent = agents[0];
+    if (firstAgent === undefined) throw new Error('The first seat learner was not created');
+    expect(firstAgent.finish).toHaveBeenCalledTimes(1);
+    const finishedArgs = vi.mocked(firstAgent.finish).mock.calls[0];
+    expect(finishedArgs?.slice(1)).toEqual([0, 1, HERO_SEAT, 2]);
+    const actions = finishedArgs?.[0] ?? [];
+    expect(actions.some((action) => action.seat === HERO_SEAT && action.type === 'fold')).toBe(true);
+    expect(actions.every((action) => !('hole' in action) && !('cards' in action))).toBe(true);
+    expect(actions.every((action) => Object.keys(action).sort().join(',') === 'amount,seat,street,to,type')).toBe(true);
+  });
 
-    const trace = finishedWithLearnedBet?.finishedHand?.openAgentBet;
-    expect(trace).not.toBeNull();
-    expect(trace?.seatName).toMatch(/^R16 Open /);
-    expect(trace?.street).toMatch(/^(flop|turn|river)$/);
-    expect(trace?.actualTo).toBeGreaterThan(0);
-    expect(trace?.emptyMemoryTo).toBeGreaterThan(0);
-    expect(trace?.publicObservations).toBeGreaterThan(0);
-    expect(Object.keys(trace ?? {}).sort()).toEqual([
-      'actualTo', 'emptyMemoryTo', 'publicObservations', 'seatName', 'street',
-    ]);
-    expect(finishedWithLearnedBet?.phase).toBe('handFinished');
-    unsubscribe();
+  it('does not add the current hand back after Reset R9 learning', () => {
+    const agents: R9Agent[] = [];
+    const factory = (): R9Agent => {
+      const agent: R9Agent = {
+        choose: (view, target, next, base) => {
+          void view;
+          void target;
+          void next;
+          return base;
+        },
+        finish: vi.fn(),
+        metrics: () => ({
+          actorSeat: null, targetSeat: null, seatCount: null, decisions: 0, r3Eligible: 0,
+          changedFromBase: 0, publicObservations: 0, ownResponses: 0, fieldResponses: 0,
+          coldChangingProposals: 0, coldAllInProposals: 0, coldAllInsPrevented: 0,
+          observedRiverResponses: 0, lastCompletedHandIndex: -1,
+        }),
+        trace: () => null,
+      };
+      agents.push(agent);
+      return agent;
+    };
+    const session = newSession(23, () => Promise.resolve(), { tableSize: 2, r9AgentFactory: factory });
+    session.subscribe(() => undefined);
+    const turn = runUntil(session, (view) => view.heroView !== null || view.finished);
+    expect(turn.heroView).not.toBeNull();
+
+    session.resetAgentLearning();
+    const resetLearner = agents.at(-1);
+    if (resetLearner === undefined) throw new Error('The reset learner was not created');
+    session.act({ type: 'fold' });
+
+    expect(session.getView().finished).toBe(true);
+    expect(resetLearner.finish).not.toHaveBeenCalled();
+  });
+
+  it('resets R9 learners when seats change, an unfinished hand is abandoned, or table size changes', () => {
+    const created: number[] = [];
+    const factory = (seat: number): R9Agent => {
+      created.push(seat);
+      return {
+        choose: (view, target, next, base) => {
+          void view;
+          void target;
+          void next;
+          return base;
+        },
+        finish: () => undefined,
+        metrics: () => ({
+          actorSeat: null, targetSeat: null, seatCount: null, decisions: 0, r3Eligible: 0,
+          changedFromBase: 0, publicObservations: 0, ownResponses: 0, fieldResponses: 0,
+          coldChangingProposals: 0, coldAllInProposals: 0, coldAllInsPrevented: 0,
+          observedRiverResponses: 0, lastCompletedHandIndex: -1,
+        }),
+        trace: () => null,
+      };
+    };
+    const session = newSession(37, () => Promise.resolve(), { tableSize: 6, r9AgentFactory: factory });
+    const initialSeatOne = created.filter((seat) => seat === 1).length;
+
+    session.setSeatAgent(2, { style: 'rock', name: 'Rock' });
+    expect(created.filter((seat) => seat === 1)).toHaveLength(initialSeatOne + 1);
+    expect(created.filter((seat) => seat === 2)).toHaveLength(2);
+    expect(created.filter((seat) => seat >= 1 && seat < 6)).toHaveLength(10);
+
+    session.setTableSize(2);
+    session.subscribe(() => undefined);
+    const finished = playHandWithHeroDecision(session);
+    session.nextHand();
+    expect(session.getView().seats).toHaveLength(2);
+    expect(session.getView().r9Learning.learners).toBe(1);
+    expect(created.filter((seat) => seat === 1)).toHaveLength(initialSeatOne + 2);
+    expect(finished.r9Learning.learners).toBe(5);
   });
 });
 

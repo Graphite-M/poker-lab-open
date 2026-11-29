@@ -6,6 +6,7 @@ import { buildHandFacts } from '../../coach/facts';
 import type { HandCoachRequest } from '../../coach/useHandCoach';
 import { useWarmDeviceModel } from '../../coach/useWarmDeviceModel';
 import { readEvidence } from '../../game/adaptive';
+import { navigatePracticePage } from '../../app/practiceNavigation';
 import { BOTS, decide } from '../../game/bots';
 import type { DecisionView, PlayerAction } from '../../game/engine';
 import { ACTION_NOUN, CHIPS_PER_BB, formatBb, formatSignedBb, resultText } from '../../text/en';
@@ -21,7 +22,6 @@ import {
   BIG_BLIND,
   HERO_SEAT,
   sparring,
-  TABLE_AGENT_POLICY_OPTIONS,
   type FinishedHand,
   type Pace,
   type SeatAgentConfig,
@@ -266,22 +266,18 @@ function AdaptiveHelp({ table }: { table: TableView }): ReactElement | null {
   );
 }
 
-function OpenAgentStatus({ table }: { table: TableView }): ReactElement | null {
-  if (table.agentPolicy === 'style') return null;
-  const label = TABLE_AGENT_POLICY_OPTIONS.find((option) => option.value === table.agentPolicy)?.label ?? 'Open agent';
-  const pending = table.pendingAgentPolicy === null
-    ? null
-    : TABLE_AGENT_POLICY_OPTIONS.find((option) => option.value === table.pendingAgentPolicy)?.label;
+function R9Status({ table }: { table: TableView }): ReactElement {
+  const { learners, observations, decisions } = table.r9Learning;
   return (
     <span className="inline-flex items-center gap-1.5">
-      <Chip tone="plain">{label} · {String(table.agentResponses)} responses</Chip>
-      {pending !== null && pending !== undefined && <Chip tone="accent">Next hand · {pending}</Chip>}
-      <InfoTip term={`${label} learning`}>
-        Agents adjust after you fold, call or raise against their bets. A selected policy starts with fresh observations on the next hand.
+      <Chip tone="accent">LEM R9 · {String(learners)} {learners === 1 ? 'agent' : 'agents'}</Chip>
+      <InfoTip term="LEM R9 learning">
+        Each preset seat has its own learner. R9 may change its action in eligible postflop heads-up spots and updates from completed hands’ public actions. Style Twins keep their saved style. Changing seats during a hand or changing player count restarts table learning.
       </InfoTip>
       <IconButton
-        label="Reset learning"
+        label="Reset LEM R9 learning"
         size={32}
+        disabled={learners === 0 || (observations === 0 && decisions === 0)}
         onClick={() => {
           sparring.resetAgentLearning();
         }}
@@ -295,7 +291,7 @@ function OpenAgentStatus({ table }: { table: TableView }): ReactElement | null {
 /** The read the adaptive agents act on, shown after a hand: its name, the counts behind it on demand. */
 function AgentRead({ table }: { table: TableView }): ReactElement | null {
   const { explanation, tag } = table.adaptationSummary;
-  if (table.agentPolicy !== 'style' || !table.adaptiveEnabled || explanation === null || tag === null) return null;
+  if (!table.adaptiveEnabled || explanation === null || tag === null) return null;
   return (
     <div data-agent-read={tag} className="mt-2.5 flex items-center gap-2 rounded-[10px] border border-hair bg-panel px-4 py-2">
       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald" aria-hidden="true" />
@@ -313,20 +309,6 @@ function AgentRead({ table }: { table: TableView }): ReactElement | null {
         <RotateCcw size={14} aria-hidden="true" />
       </IconButton>
     </div>
-  );
-}
-
-function OpenAgentBetNote({ trace }: { trace: NonNullable<FinishedHand['openAgentBet']> | null }): ReactElement | null {
-  if (trace === null) return null;
-  const sameSize = trace.actualTo === trace.emptyMemoryTo;
-  const message = sameSize
-    ? `${trace.seatName} · ${String(trace.publicObservations)} public observations · Same ${trace.street} bet size with or without memory: ${bb(trace.actualTo)}.`
-    : `${trace.seatName} · ${String(trace.publicObservations)} public observations · Memory changed the ${trace.street} bet from ${bb(trace.emptyMemoryTo)} to ${bb(trace.actualTo)}.`;
-
-  return (
-    <p data-open-agent-bet-trace="finished" className="mt-2.5 rounded-[10px] border border-hair bg-panel px-4 py-2 text-[13px] text-chalk-soft">
-      {message}
-    </p>
   );
 }
 
@@ -366,7 +348,6 @@ function PhaseDock({ table, hints }: { table: TableView; hints: boolean }): Reac
             </button>
           </div>
           <AgentRead table={table} />
-          <OpenAgentBetNote trace={table.finishedHand?.openAgentBet ?? null} />
         </>
       );
   }
@@ -422,21 +403,21 @@ export function SparringTab(): ReactElement {
                 <span className="text-chalk-soft">{handsText(table.sessionHands)}</span>
               </Chip>
             )}
-            {table.agentPolicy === 'style' ? (
-              <span className="inline-flex items-center gap-0.5">
-                <Toggle
-                  label="Adaptive"
-                  checked={table.adaptiveEnabled}
-                  onChange={(on) => {
-                    sparring.setAdaptiveEnabled(on);
-                  }}
-                  chip={<AdaptiveStatus table={table} />}
-                />
-                <AdaptiveHelp table={table} />
-              </span>
-            ) : (
-              <OpenAgentStatus table={table} />
-            )}
+            <span className="inline-flex items-center gap-1.5">
+              <Toggle
+                label="Adaptive style"
+                checked={table.adaptiveEnabled}
+                onChange={(on) => {
+                  sparring.setAdaptiveEnabled(on);
+                }}
+                chip={<AdaptiveStatus table={table} />}
+              />
+              <InfoTip term="Adaptive style">
+                This switch changes preset agents’ base playing style. LEM R9 keeps learning from public actions either way. Style Twins keep their saved style.
+              </InfoTip>
+              <AdaptiveHelp table={table} />
+              <R9Status table={table} />
+            </span>
           </>
         }
         actions={
@@ -482,29 +463,13 @@ export function SparringTab(): ReactElement {
       </div>
 
       <div className="table-secondary-controls flex flex-wrap items-center gap-3">
-        <div className="min-w-0 max-w-full">
-          <Segmented
-            label="Agent policy"
-            options={TABLE_AGENT_POLICY_OPTIONS}
-            value={table.pendingAgentPolicy ?? table.agentPolicy}
-            compact
-            onChange={(policy) => {
-              sparring.setAgentPolicy(policy);
-            }}
-          />
-          <details className="max-w-[300px] text-[13px] text-chalk-soft">
-            <summary className="w-fit cursor-pointer rounded px-1.5 py-2 font-semibold text-chalk">Compare agents</summary>
-            <dl className="grid gap-2 rounded-[9px] border border-hair bg-panel-2 px-3 py-2.5">
-              {TABLE_AGENT_POLICY_OPTIONS.map((option) => (
-                <div key={option.value}>
-                  <dt className="font-semibold text-chalk">{option.label}</dt>
-                  <dd>{option.description}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="my-2 px-1">All three Open agents use these predictions to size opening bets after the flop.</p>
-          </details>
-        </div>
+        <a
+          href="?r9-lab"
+          onClick={navigatePracticePage}
+          className="inline-flex min-h-[36px] items-center rounded-[8px] border border-hair-2 bg-panel-2 px-3 text-[13px] font-semibold text-chalk-soft transition-colors hover:border-white/20 hover:text-chalk"
+        >
+          Compare two styles
+        </a>
         <Button
           aria-haspopup="dialog"
           aria-label="Agents and Style Twins"

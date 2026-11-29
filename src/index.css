@@ -709,12 +709,6 @@ button[aria-disabled='true'] {
   container-type: inline-size;
 }
 
-@media (max-width: 360px) {
-  .large-lineup .seat-policy-edition {
-    display: none;
-  }
-}
-
 .large-lineup .seat-pod {
   width: clamp(75px, 14cqw, 110px);
 }

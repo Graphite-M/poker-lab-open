@@ -1,0 +1,10 @@
+{
+  "referenceSHA256": "8ed25c501e4961d7cd5ccffc4fb0e37559243a639e6bf9471a20b8fca039457a",
+  "boards": 256,
+  "decisions": 4096,
+  "actionMismatches": 0,
+  "baseActionMismatches": 0,
+  "coldAllInOverridesPrevented": 2500,
+  "baseAllInsKept": 1596,
+  "meanCostFractionOfPot": 0.024943881564670187
+}

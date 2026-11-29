@@ -1,0 +1,26 @@
+{
+  "sample": "Original LEM R9 research release, 2026-11-27. Simulated play with practice chips.",
+  "riverCheckOrAllIn": {
+    "independentBoards": 256,
+    "decisions": 4096,
+    "metric": "Mean cost relative to the best reply as a fraction of the starting pot, with no public heads-up river response yet",
+    "withoutGuard": 0.0706515842013889,
+    "withGuard": 0.02494388156467014,
+    "baseline": 0.02494388156467014,
+    "reduction": 0.04570770263671875,
+    "reduction95PercentInterval": [
+      0.03216333108481655,
+      0.05925207418862095
+    ]
+  },
+  "completeSixSeatHands": {
+    "pairedDeals": 211200,
+    "metric": "Guard on minus guard off, big blinds per 100 hands",
+    "difference": 0.15615530303030323,
+    "paired95PercentInterval": [
+      -0.07307041841193576,
+      0.3853810244725422
+    ],
+    "preventedOverrides": 31
+  }
+}

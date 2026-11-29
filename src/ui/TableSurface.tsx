@@ -199,7 +199,6 @@ interface SeatProps {
 function Seat({ seat, tall, wide, hero, bigBlind, finished }: SeatProps): ReactElement {
   const won = finished && seat.net !== null && seat.net > 0;
   const lost = finished && seat.net !== null && seat.net < 0;
-  const openAgent = /^(R1[456]) Open (\d+)$/.exec(seat.name);
 
   let status = formatBb(seat.stack, bigBlind);
   if (seat.folded) status = ACTION_NOUN.fold;
@@ -252,7 +251,7 @@ function Seat({ seat, tall, wide, hero, bigBlind, finished }: SeatProps): ReactE
           )}
           <p className="max-w-full text-[12.5px] font-semibold leading-tight text-chalk sm:text-[13px]">
             <span className="block truncate" title={seat.name} aria-label={seat.name}>
-              {openAgent ? <>{openAgent[1]}<span className="seat-policy-edition"> Open</span> {openAgent[2]}</> : seat.name}
+              {seat.name}
             </span>
           </p>
           <p className={`${statusTone} tabular mt-0.5 whitespace-nowrap text-[12px] font-semibold leading-tight`}>

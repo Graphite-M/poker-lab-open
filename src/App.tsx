@@ -64,8 +64,8 @@ function DeckToggle({ deck, onChange }: { deck: Deck; onChange: (deck: Deck) => 
   );
 }
 
-export function App(): ReactElement {
-  const [active, setActive] = useState<TabId | null>(rememberedTab);
+export function App({ openTable = false }: { openTable?: boolean } = {}): ReactElement {
+  const [active, setActive] = useState<TabId | null>(() => openTable ? 'sparring' : rememberedTab());
   const [deck, setDeck] = useDeck();
   const [practiceFocus, setPracticeFocus] = useState<PracticeFocus | null>(null);
 
