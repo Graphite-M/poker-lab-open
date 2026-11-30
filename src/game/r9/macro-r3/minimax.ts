@@ -1,5 +1,4 @@
 /* LEM Poker Lite Macro R3 3.0.0-r3; Apache-2.0. No algorithm changes. */
-/* eslint-disable @typescript-eslint/no-non-null-assertion -- retained from the licensed, tested R3 implementation. */
 export type MinimaxSolution = {
   /** Probability for each column action; minimizes the worst row loss. */
   strategy: number[];
@@ -43,19 +42,19 @@ function solvePositivePacking(matrix: readonly (readonly number[])[]): PackingRe
 
   for (let row = 0; row < rowCount; row += 1) {
     for (let column = 0; column < columnCount; column += 1) {
-      tableau[row]![column] = matrix[row]![column] as number;
+      tableau[row][column] = matrix[row][column] as number;
     }
-    tableau[row]![columnCount + row] = 1;
-    tableau[row]![rhs] = 1;
+    tableau[row][columnCount + row] = 1;
+    tableau[row][rhs] = 1;
   }
-  for (let column = 0; column < columnCount; column += 1) tableau[rowCount]![column] = -1;
+  for (let column = 0; column < columnCount; column += 1) tableau[rowCount][column] = -1;
 
   let pivots = 0;
   while (pivots < MAX_PIVOTS) {
     // Bland: the first negative reduced cost is the entering variable.
     let entering = -1;
     for (let column = 0; column < variableCount; column += 1) {
-      if ((tableau[rowCount]![column] as number) < -PIVOT_EPSILON) {
+      if ((tableau[rowCount][column] as number) < -PIVOT_EPSILON) {
         entering = column;
         break;
       }
@@ -65,9 +64,9 @@ function solvePositivePacking(matrix: readonly (readonly number[])[]): PackingRe
     let leaving = -1;
     let bestRatio = Number.POSITIVE_INFINITY;
     for (let row = 0; row < rowCount; row += 1) {
-      const coefficient = tableau[row]![entering] as number;
+      const coefficient = tableau[row][entering] as number;
       if (coefficient <= PIVOT_EPSILON) continue;
-      const ratio = (tableau[row]![rhs] as number) / coefficient;
+      const ratio = (tableau[row][rhs] as number) / coefficient;
       if (
         ratio < bestRatio - PIVOT_EPSILON ||
         (Math.abs(ratio - bestRatio) <= PIVOT_EPSILON &&
@@ -79,23 +78,23 @@ function solvePositivePacking(matrix: readonly (readonly number[])[]): PackingRe
     }
     if (leaving < 0) throw new Error('Positive packing LP became unbounded');
 
-    const pivot = tableau[leaving]![entering] as number;
+    const pivot = tableau[leaving][entering] as number;
     for (let column = 0; column <= rhs; column += 1) {
-      tableau[leaving]![column] = (tableau[leaving]![column] as number) / pivot;
+      tableau[leaving][column] = (tableau[leaving][column] as number) / pivot;
     }
-    tableau[leaving]![entering] = 1;
+    tableau[leaving][entering] = 1;
 
     for (let row = 0; row <= rowCount; row += 1) {
       if (row === leaving) continue;
-      const factor = tableau[row]![entering] as number;
+      const factor = tableau[row][entering] as number;
       if (Math.abs(factor) <= PIVOT_EPSILON) {
-        tableau[row]![entering] = 0;
+        tableau[row][entering] = 0;
         continue;
       }
       for (let column = 0; column <= rhs; column += 1) {
-        tableau[row]![column] = (tableau[row]![column] as number) - factor * (tableau[leaving]![column] as number);
+        tableau[row][column] = (tableau[row][column] as number) - factor * (tableau[leaving][column] as number);
       }
-      tableau[row]![entering] = 0;
+      tableau[row][entering] = 0;
     }
     basis[leaving] = entering;
     pivots += 1;
@@ -105,7 +104,7 @@ function solvePositivePacking(matrix: readonly (readonly number[])[]): PackingRe
 
   const allVariables = Array<number>(variableCount).fill(0);
   for (let row = 0; row < rowCount; row += 1) {
-    const value = tableau[row]![rhs] as number;
+    const value = tableau[row][rhs] as number;
     if (value < -FEASIBILITY_EPSILON) throw new Error('Simplex returned an infeasible basic solution');
     allVariables[basis[row] as number] = value > 0 ? value : 0;
   }
@@ -113,11 +112,11 @@ function solvePositivePacking(matrix: readonly (readonly number[])[]): PackingRe
   // For this maximization tableau, the final objective row's slack columns are
   // the dual multipliers π = c_BᵀB⁻¹.
   const dual = Array.from({ length: rowCount }, (_, row) => {
-    const value = tableau[rowCount]![columnCount + row] as number;
+    const value = tableau[rowCount][columnCount + row] as number;
     if (value < -FEASIBILITY_EPSILON) throw new Error('Simplex returned a negative dual multiplier');
     return value > 0 ? value : 0;
   });
-  const objective = tableau[rowCount]![rhs] as number;
+  const objective = tableau[rowCount][rhs] as number;
   if (!Number.isFinite(objective) || objective <= 0) throw new Error('Positive packing LP has an invalid objective');
 
   return { primal, dual, objective };
@@ -133,7 +132,7 @@ function probabilityVector(values: readonly number[], name: string): number[] {
   const total = cleaned.reduce((sum, value) => sum + value, 0);
   if (!Number.isFinite(total) || total <= 0) throw new Error(`${name} has no probability mass`);
   const result = cleaned.map((value) => value / total);
-  const correctionIndex = result.reduce((best, value, index) => (value > result[best]! ? index : best), 0);
+  const correctionIndex = result.reduce((best, value, index) => (value > result[best] ? index : best), 0);
   result[correctionIndex] = (result[correctionIndex] as number) + (1 - result.reduce((sum, value) => sum + value, 0));
   return result;
 }
@@ -194,17 +193,17 @@ export function solveMinimax(loss: number[][]): MinimaxSolution {
     throw new Error('Primal and dual packing objectives disagree');
   }
   for (let row = 0; row < positive.length; row += 1) {
-    const usage = positive[row]!.reduce((sum, value, column) => sum + value * solved.primal[column]!, 0);
+    const usage = positive[row].reduce((sum, value, column) => sum + value * solved.primal[column], 0);
     if (usage > 1 + FEASIBILITY_EPSILON) throw new Error('Primal packing constraint failed');
   }
   for (let column = 0; column < columnCount; column += 1) {
-    const coverage = positive.reduce((sum, row, index) => sum + row[column]! * solved.dual[index]!, 0);
+    const coverage = positive.reduce((sum, row, index) => sum + row[column] * solved.dual[index], 0);
     if (coverage < 1 - FEASIBILITY_EPSILON) throw new Error('Dual covering constraint failed');
   }
 
-  const rowPayoffs = normalized.map((row) => row.reduce((sum, value, column) => sum + value * strategy[column]!, 0));
+  const rowPayoffs = normalized.map((row) => row.reduce((sum, value, column) => sum + value * strategy[column], 0));
   const actionPayoffs = Array.from({ length: columnCount }, (_, column) =>
-    normalized.reduce((sum, row, index) => sum + adversary[index]! * row[column]!, 0),
+    normalized.reduce((sum, row, index) => sum + adversary[index] * row[column], 0),
   );
   const upperNormalized = Math.max(...rowPayoffs);
   const lowerNormalized = Math.min(...actionPayoffs);

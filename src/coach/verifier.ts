@@ -770,6 +770,7 @@ export function checkUncomputedReasons(field: string): VerificationProblem[] {
 /** A player's Practice record for one drill, as the facts give it. */
 export interface PracticeScore {
   drill: string;
+  topic: string | null;
   answered: number;
   correct: number;
 }
@@ -781,7 +782,7 @@ export interface PatternCounts {
 }
 
 export interface PlanBindings {
-  /** Practice records by drill; a drill with no answers has `answered` 0. */
+  /** Practice records by drill and topic; a topic with no answers has `answered` 0. */
   scores: readonly PracticeScore[];
   /** The counts of each kind of mistake. */
   patterns: readonly PatternCounts[];
@@ -801,37 +802,64 @@ const COUNT_CLAIM = /(\d+)(?:\s+of\s+(?:the\s+|your\s+|these\s+)?(\d+))?\s+(?:[a
 
 /**
  * Binds the numbers of a study plan to their meaning. A Practice score ("1 of 2 answers right", "50% right",
- * "5 answers") must be a record the player has for the drill that field names (any drill when it names none), and
- * a drill with no Practice answers has no score to quote. A count of hands, times or mistakes must be a count the
- * facts give for the patterns of that drill, or a total. A number that is somewhere in the facts, but means something
- * else here, fails: "Before Flop drill: you got 24 of 24 answers right" with no answers in Practice.
+ * "5 answers") must match a non-empty record for the drill and, when named, the topic. A standalone zero answer
+ * count is accepted only when that scope has no recorded answers; it is never a zero score. A count of hands, times
+ * or mistakes must be a count the facts give for the patterns of that drill, or a total. A number that is somewhere
+ * in the facts, but means something else here, fails: "Before Flop drill: you got 24 of 24 answers right" with no
+ * answers in Practice.
  */
 export function checkPlanBindings(field: string, bindings: PlanBindings): VerificationProblem[] {
   const problems: VerificationProblem[] = [];
   const named = bindings.drills.filter((drill) => field.toLowerCase().includes(drill.toLowerCase()));
   const inScope = <Item extends { drill: string }>(items: readonly Item[]): Item[] =>
     named.length === 0 ? [...items] : items.filter((item) => named.some((drill) => drill.toLowerCase() === item.drill.toLowerCase()));
-  const scores = inScope(bindings.scores).filter((score) => score.answered > 0);
+  const normalizeScopeName = (value: string): string => value
+    .toLowerCase()
+    .replace(/[·•]/gu, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .replace(/\s+/gu, ' ');
+  const normalizedField = ` ${normalizeScopeName(field)} `;
+  const knownTopics = [...new Set(bindings.scores.flatMap((score) => score.topic === null ? [] : [score.topic]))];
+  const namedTopics = knownTopics.filter((topic) => normalizedField.includes(` ${normalizeScopeName(topic)} `));
+  const referentialTopic = /\b(?:this|that|the same)\s+topic\b/iu.test(field);
+  const explicitUnknownTopic = /\btopic\b/iu.test(field) && namedTopics.length === 0 && !referentialTopic;
+  const scopedScores = inScope(bindings.scores).filter((score) => {
+    if (explicitUnknownTopic) return false;
+    if (namedTopics.length === 0) return true;
+    const topic = score.topic;
+    return topic !== null && namedTopics.some((name) => normalizeScopeName(name) === normalizeScopeName(topic));
+  });
+  // A zero answer count is valid data, but it is not a correctness score (0 of 0, 0%, etc.).
+  const scoredPractice = scopedScores.filter((score) => score.answered > 0);
   const flag = (kind: 'practice' | 'count', found: string): number => problems.push({ kind, found: found.trim() });
   let rest = field;
 
   rest = rest.replace(OF_PAIR, (whole: string, first: string, second: string, answers: string | undefined, right: string | undefined, offset: number) => {
     const isScore = answers !== undefined || right !== undefined || SCORE_LEAD.test(field.slice(Math.max(0, offset - 24), offset));
     if (!isScore) return whole;
-    if (!scores.some((score) => score.correct === Number(first) && score.answered === Number(second))) flag('practice', whole);
+    if (!scoredPractice.some((score) => score.correct === Number(first) && score.answered === Number(second))) flag('practice', whole);
     return ' ';
   });
   rest = rest.replace(PERCENT_RIGHT, (whole: string, before: string | undefined, after: string | undefined) => {
     const value = Number(before ?? after);
-    if (!scores.some((score) => Math.round((score.correct / score.answered) * 100) === value)) flag('practice', whole);
+    if (!scoredPractice.some((score) => Math.round((score.correct / score.answered) * 100) === value)) flag('practice', whole);
     return ' ';
   });
   rest = rest.replace(ANSWERS_RIGHT, (whole: string, count: string) => {
-    if (!scores.some((score) => score.correct === Number(count))) flag('practice', whole);
+    if (!scoredPractice.some((score) => score.correct === Number(count))) flag('practice', whole);
     return ' ';
   });
-  rest = rest.replace(ANSWER_COUNT, (whole: string, count: string) => {
-    if (!scores.some((score) => score.answered === Number(count))) flag('practice', whole);
+  rest = rest.replace(ANSWER_COUNT, (whole: string, count: string, offset: number) => {
+    const value = Number(count);
+    const questionCount = /\bquestions?\b/iu.test(whole);
+    const before = rest.slice(Math.max(0, offset - 36), offset);
+    const after = rest.slice(offset + whole.length, offset + whole.length + 36);
+    const questionWasAnswered = /\banswered\s*$/iu.test(before) || /^\s+(?:(?:have|has|were|are|been)\s+)*(?:answered|attempted)\b/iu.test(after);
+    const matchesAnswerCount = value === 0
+      ? scopedScores.length > 0 && scopedScores.every((score) => score.answered === 0)
+      : scopedScores.some((score) => score.answered === value);
+    if (!matchesAnswerCount || (value === 0 && questionCount && !questionWasAnswered)) flag('practice', whole);
     return ' ';
   });
 

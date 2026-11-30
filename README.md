@@ -57,7 +57,12 @@ Open **http://127.0.0.1:4710/**. Use `pnpm dev` for development, `pnpm test` for
 
 ## Privacy and licensing
 
-Play with practice chips. Completed hands stay in the browser unless you choose to send a decision summary to the cloud coach. You can inspect **What is sent** before deciding. The R9 comparison uses fictional hands and runs on your device. [Source and licenses](./docs/PROVENANCE.md) · [Third-party notices](./NOTICE)
+Full hand histories stay in your browser. When the coach starts on the public demo, Firebase signs the browser in anonymously and checks the app and its configuration. This can happen before you share a hand or request a plan.
+
+- **Review one hand.** You can inspect **What is sent** before choosing **Send hand details to the cloud**. The summary includes the cards and amounts for one decision, which may identify the hand.
+- **Get a study plan.** In **Stats**, **Totals sent to the cloud** shows the hand, decision, mistake and practice totals that the coach can receive when you request a plan. Poker Lab also tries to save the plan in Firestore under your anonymous ID, including for rule-book plans. The record contains the plan text, source, model name if present, time, hand count, percentage of decisions matching the plan and mistake totals. The page shows whether saving succeeded. Opening the study-plan view checks Firestore for recent plans under that ID, before you request a new plan. [Stored fields](./src/coach/sessionReview.ts) · [Access rules](./firestore.rules)
+
+Poker Lab uses practice chips. The R9 comparison uses fictional hands and runs on your device. [Source and licenses](./docs/PROVENANCE.md) · [Third-party notices](./NOTICE)
 
 <p align="center">
   <a href="https://poker-lab-hackathon.web.app/?play-table">Play Poker Lab</a> ·

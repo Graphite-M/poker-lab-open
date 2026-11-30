@@ -46,7 +46,12 @@ export function checkHandReply(content: CoachText, facts: HandFacts): Verificati
 function planBindings(aggregate: SessionAggregate, drills: readonly string[]): PlanBindings {
   return {
     drills,
-    scores: aggregate.mistakes.map((mistake) => ({ drill: mistake.practice.drill, answered: mistake.practice.answered, correct: mistake.practice.correct })),
+    scores: aggregate.mistakes.map((mistake) => ({
+      drill: mistake.practice.drill,
+      topic: mistake.practice.topic,
+      answered: mistake.practice.answered,
+      correct: mistake.practice.correct,
+    })),
     patterns: aggregate.mistakes.map((mistake) => ({
       drill: mistake.practice.drill,
       counts: [mistake.count, mistake.hands, ...[...mistake.seats, ...mistake.rounds, ...mistake.handKinds].map((pattern) => pattern.count)],

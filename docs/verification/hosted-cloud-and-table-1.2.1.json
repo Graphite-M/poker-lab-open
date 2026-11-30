@@ -1,0 +1,69 @@
+{
+  "release": {
+    "version": "1.2.1",
+    "commit": "91f1a44f3843a23dd8161c1fecdc88ddd4dadad3",
+    "publicUrl": "https://poker-lab-hackathon.web.app/",
+    "browser": "160.0.8171.0",
+    "verifiedHostedFiles": "19/19 SHA-256 matches"
+  },
+  "date": "2026-11-29",
+  "consentedCoaching": [
+    {
+      "mode": "regular signed-out Chrome Dev QA profile",
+      "syntheticHand": "King-eight",
+      "requestsBeforeConsent": 0,
+      "appCheckHttp": [
+        200
+      ],
+      "consentClickedOnce": true,
+      "modelRequestsAfterConsent": 1,
+      "modelHttp": [
+        200
+      ],
+      "model": "Focus details sent to gemini-3.5-flash-lite",
+      "visibleSuggestedBetChips": 150,
+      "cacheAfterRefresh": {
+        "additionalModelRequests": 0,
+        "lessonPreserved": true,
+        "followUpPreserved": true
+      },
+      "note": "The UI exposes no accepted-price field, so the visible amount was not independently compared with a hidden client-side accepted value."
+    },
+    {
+      "mode": "Chrome Dev Incognito-style isolated context",
+      "syntheticHand": "Jack-four",
+      "requestsBeforeConsent": 0,
+      "appCheckHttp": [
+        200
+      ],
+      "consentClickedOnce": true,
+      "modelRequestsAfterConsent": 1,
+      "modelHttp": [
+        200
+      ],
+      "model": "Focus details sent to gemini-3.5-flash-lite",
+      "followUp": "Call-price question; Poker Lab displayed its local calculation.",
+      "cacheAfterRefresh": {
+        "additionalModelRequests": 0,
+        "lessonPreserved": true,
+        "followUpPreserved": true
+      }
+    }
+  ],
+  "noConsentNaturalHand": {
+    "browser": "160.0.8171.0",
+    "completed": true,
+    "consentClicked": false,
+    "generationAttempts": 0,
+    "generationRequestsSent": 0,
+    "ruleBookSourceAfterReview": "Rule-book coach · no AI",
+    "privacyDisclosureAfterReview": true,
+    "reviewSettledMs": 3201,
+    "harness": "Native local model unavailable in test context; generation endpoint intercepted before network. No prompt content recorded."
+  },
+  "source": {
+    "url": "https://github.com/Graphite-M/poker-lab-open/blob/cdf02dfca140a45d82edad81bad765b3f3b96bb1/docs/verification/hosted-cloud-and-table-1.2.1.json",
+    "fullRecordSHA256": "6c7a270f89e9ddd37be21393a84c6fcb7d83d0f31b3f0f56e583dd9075cc6824",
+    "scope": "Original cloud, cache and rule-book observations copied from the 1.2.1 release check."
+  }
+}

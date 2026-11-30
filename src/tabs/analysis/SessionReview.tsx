@@ -114,6 +114,7 @@ export function SessionReview({ analysis, records, onPlanMade }: SessionReviewPr
             <li key={line}>{line}</li>
           ))}
         </ul>
+        <p className="mt-2 text-chalk-soft">Poker Lab also tries to save your plan and a summary of your mistakes in Firestore under your anonymous ID.</p>
       </details>
       <div className="flex flex-wrap items-center gap-3">
         <Button

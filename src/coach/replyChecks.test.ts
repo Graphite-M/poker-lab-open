@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { analyze } from '../analysis/analyze';
+import { syntheticDemoHistory } from '../analysis/demoHistory';
+import { readHandFile } from '../analysis/importHands';
 import { DRILL_NAME } from '../text/en';
 import { emptyProgress, recordAnswer } from '../trainer/progress';
 import { mistakesForReview } from './facts';
 import { aceKingFacts, bet, bigBlindHand, call, check, fold, nineFiveFacts } from './handFixtures';
 import { checkHandReply, checkPlanReply } from './replyChecks';
 import { defaultFollowUpQuestion, deviceLearningChoiceLines, firstActionQuestion, followUpQuestion, learningChoiceLines, learningQuestionChoices, learningQuestionId } from './learning';
-import { aggregateLines, buildSessionAggregate } from './sessionReview';
+import { aggregateLines, buildSessionAggregate, offlineStudyPlan } from './sessionReview';
 import { factLines, offlineCoachText } from './wording';
 
 const kinds = (result: { problems: { kind: string }[] }): string[] => [...new Set(result.problems.map((problem) => problem.kind))];
@@ -196,10 +198,36 @@ describe('study plan counts keep their meaning', () => {
   const kindsFor = (plan: ReturnType<typeof planWith>, aggregate: typeof noPractice): string[] =>
     kinds(checkPlanReply(plan, aggregateLines(aggregate), aggregate, drills));
 
+  it('accepts the unpractised-topic count from the app’s synthetic public demo', () => {
+    const demoRecords = readHandFile(syntheticDemoHistory()).records;
+    const demoAggregate = buildSessionAggregate(analyze(demoRecords), demoRecords, emptyProgress());
+    const basePlan = offlineStudyPlan(demoAggregate);
+    const steps: [string, string, string] = [...basePlan.steps];
+    const practiceStep = steps.findIndex((step) => step.includes('topic "Facing Raise · Big Blind"'));
+    if (practiceStep < 0) throw new Error('the synthetic demo has no Big Blind Practice topic');
+    steps[practiceStep] = `${steps[practiceStep]} The Practice record for this topic is 0 answers.`;
+    expect(demoAggregate.mistakes.find((mistake) => mistake.practice.topic === 'Facing Raise · Big Blind')?.practice)
+      .toMatchObject({ answered: 0, correct: 0 });
+    expect(checkPlanReply({ summary: basePlan.summary, steps }, aggregateLines(demoAggregate), demoAggregate, drills).problems).toEqual([]);
+  });
+
   it('rejects a Practice score when no Practice answers exist', () => {
     expect(noPractice.mistakes.every((mistake) => mistake.practice.answered === 0)).toBe(true);
     expect(kindsFor(planWith(summary, 'Before Flop drill: you got 3 of 3 answers right.'), noPractice)).toEqual(['practice']);
     expect(kindsFor(planWith(summary, 'Before Flop drill: you have 100% right.'), noPractice)).toEqual(['practice']);
+  });
+
+  it('accepts zero recorded Practice answers as a count, not as a score or mistake count', () => {
+    expect(noPractice.mistakes.every((mistake) => mistake.practice.answered === 0)).toBe(true);
+    const withZeroAnswerCount = planWith(
+      summary,
+      'Before Flop drill, topic "Facing Raise · Big Blind": you have not practised this topic yet (0 answers). You called raises there 3 times in 3 hands.',
+    );
+    expect(kindsFor(withZeroAnswerCount, noPractice)).toEqual([]);
+    expect(kindsFor(planWith(summary, 'Before Flop drill, topic "Facing Raise · Big Blind": you answered 0 questions on this topic.'), noPractice)).toEqual([]);
+    expect(kindsFor(planWith(summary, 'Before Flop drill, topic "Facing Raise · Big Blind": 0 of 0 answers right.'), noPractice)).toEqual(['practice']);
+    expect(kindsFor(planWith(summary, 'Before Flop drill, topic "Facing Raise · Big Blind": 0 answers right.'), noPractice)).toEqual(['practice']);
+    expect(kindsFor(planWith(summary, 'Before Flop drill, topic "Facing Raise · Big Blind": you have 0 answers and made 2 mistakes.'), noPractice)).toContain('count');
   });
 
   it('requires a Practice score to match the drill named by the step', () => {

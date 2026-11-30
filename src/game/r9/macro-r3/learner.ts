@@ -4,7 +4,6 @@
  * actual table size so public action histories work on 2–9 seats.
  * Copyright 2026 Jakub Paciorkowski; see LICENSE and ATTRIBUTION.md.
  */
-/* eslint-disable @typescript-eslint/no-non-null-assertion -- retained from the licensed, tested R3 implementation. */
 import { createRng } from '../../../core/cards';
 import { handStrength } from '../../bots';
 import type { DecisionView, PlayerAction, LoggedAction } from '../../engine';
@@ -56,16 +55,16 @@ function betValue(s:number, share:number, r:Response) {
   return r[0]+r[1]*(called*(1+2*s)-s)+r[2]*afterRaise;
 }
 function average(w:number[], values:number[]) {
-  let total=0; for(let m=0;m<w.length;m++)total+=w[m]!*values[m]!; return total;
+  let total=0; for(let m=0;m<w.length;m++)total+=w[m]*values[m]; return total;
 }
 function best(values:number[]) {
-  let winner=0;for(let i=1;i<values.length;i++)if(values[i]!>values[winner]!+1e-12)winner=i;
+  let winner=0;for(let i=1;i<values.length;i++)if(values[i]>values[winner]+1e-12)winner=i;
   return winner;
 }
 function posteriorBranches(w:number[], rows:Response[]) {
   const branches=[];
   for(let r=0;r<3;r++){
-    const raw=w.map((wm,i)=>wm*rows[i]![r]!);
+    const raw=w.map((wm,i)=>wm*rows[i][r]);
     const probability=raw.reduce((s,x)=>s+x,0);
     branches.push({p:probability,w:raw.map(x=>x/probability)});
   }
@@ -82,13 +81,17 @@ function optimized(grid:PayoffGrid, w:number[]) {
   let total=0;
   for(const situation of grid){
     const ev=situation.map(values=>average(w,values)),idx=best(ev);
-    actionIndices.push(idx); total+=ev[idx]!;
+    actionIndices.push(idx); total+=ev[idx];
   }
   return {value:total/grid.length,actionIndices};
 }
 function options(view:DecisionView,base:PlayerAction):Option[]{
   const result:Option[]=[{action:{type:'check'},size:0}];
-  const amounts=[...sizes.slice(1).map(s=>Math.round(s*view.pot)),...(base.type==='bet'?[base.to!]:[])];
+  const amounts=sizes.slice(1).map(s=>Math.round(s*view.pot));
+  if(base.type==='bet'){
+    if(base.to===undefined)throw new Error('A base bet must include its target amount.');
+    amounts.push(base.to);
+  }
   for(const amount of amounts){
     const to=clamp(amount,view.legal.minRaiseTo,view.legal.maxRaiseTo);
     if(!result.some(x=>x.action.to===to))result.push({action:{type:'bet',to},size:(to-view.streetBet)/view.pot});
@@ -116,12 +119,12 @@ export function createLearner(mode:Mode){
     const prior=weights.map(x=>.984*x+.016/modelCount);
     const rows=hypotheses.map(m=>response(m,c));
     const predictive:[number,number,number]=[0,0,0];
-    for(let j=0;j<3;j++)predictive[j]=average(prior,rows.map(x=>x[j]!));
-    stats.nll-=Math.log(Math.max(1e-10,predictive[outcome]!));
-    for(let j=0;j<3;j++)stats.brier+=(predictive[j]!-Number(j===outcome))**2;
+    for(let j=0;j<3;j++)predictive[j]=average(prior,rows.map(x=>x[j]));
+    stats.nll-=Math.log(Math.max(1e-10,predictive[outcome]));
+    for(let j=0;j<3;j++)stats.brier+=(predictive[j]-Number(j===outcome))**2;
     stats.observations++;
     if(own)stats.ownResponses++;else stats.fieldResponses++;
-    weights=prior.map((w,i)=>w*rows[i]![outcome]!/predictive[outcome]!);
+    weights=prior.map((w,i)=>w*rows[i][outcome]/predictive[outcome]);
   }
   return {
     choose(view:DecisionView, targetSeat:number, nextSeat:number|null, base:PlayerAction, random01:number):PlayerAction{
@@ -151,22 +154,22 @@ export function createLearner(mode:Mode){
       stats.opportunityCapChips+=cap;
       const columns=new Map<number,PlanColumn>();
       const values=candidates.map((opt,i)=>{
-        const cost=Math.max(0,(immediate[greedyIndex]!-immediate[i]!)*view.pot);
+        const cost=Math.max(0,(immediate[greedyIndex]-immediate[i])*view.pot);
         if(cost>cap+1e-9)return {allowed:false,cost,information:0,shaping:0,interaction:0,entropy:0,witnesses:0,macro:-Infinity,micro:-Infinity};
-        const branches=opt.size===0 ? [{p:1,w:weights}] : posteriorBranches(weights,predicted[i]!);
+        const branches=opt.size===0 ? [{p:1,w:weights}] : posteriorBranches(weights,predicted[i]);
         // Each branch is evaluated twice on the *same* previously encountered decision bank.
         // Holding either the observer's belief or the target's exposure fixed identifies
         // a four-cell model decomposition, without claiming observed causal effects.
         const newPressure=opt.size===0?p0:doseContrast(.988*(.80*ownPressure+.30*impulse(opt.size)),.988*fieldPressure);
         const shifted=opt.size===0?refGrid:futureGrid(bank,newPressure);
         const shiftedPrior=opt.size===0?habitual:optimized(shifted,weights);
-        const plan:PlanColumn={immediate:predicted[i]!.map(r=>betValue(opt.size,equity,r)),grid:shifted,branches:[]};
+        const plan:PlanColumn={immediate:predicted[i].map(r=>betValue(opt.size,equity,r)),grid:shifted,branches:[]};
         columns.set(i,plan);
         let fixedAfter=0,jointAfter=0,residualEntropy=0,witnesses=0;
         for(const branch of branches){
           const cold=optimized(refGrid,branch.w), exposed=opt.size===0?cold:optimized(shifted,branch.w);
           const r=plan.branches.length;
-          plan.branches.push({likelihood:opt.size===0?weights.map(()=>1):predicted[i]!.map(row=>row[r]!),futureMoves:exposed.actionIndices});
+          plan.branches.push({likelihood:opt.size===0?weights.map(()=>1):predicted[i].map(row=>row[r]),futureMoves:exposed.actionIndices});
           fixedAfter+=branch.p*cold.value; jointAfter+=branch.p*exposed.value;
           residualEntropy+=branch.p*entropy(branch.w);
           witnesses+=exposed.actionIndices.filter((x,k)=>x!==habitual.actionIndices[k]).length;
@@ -175,12 +178,12 @@ export function createLearner(mode:Mode){
         const interaction=jointAfter-shiftedPrior.value-information;
         // Expected impact of the next pressure encounter decays before the next comparable opportunity.
         return {allowed:true,cost,information,shaping,interaction,entropy:Math.max(0,h0-residualEntropy),witnesses,
-          macro:immediate[i]!+horizon*(information+shaping+interaction),
-          micro:immediate[i]!+horizon*information};
+          macro:immediate[i]+horizon*(information+shaping+interaction),
+          micro:immediate[i]+horizon*information};
       });
       const microIndex=best(values.map(v=>v.micro)),macroIndex=best(values.map(v=>v.macro));
       void macroIndex; // Preserve the R3 macro benchmark calculation without exposing another policy selector.
-      const entropyIndex=best(values.map((v,i)=>v.allowed?v.entropy+1e-9*immediate[i]!:-Infinity));
+      const entropyIndex=best(values.map((v,i)=>v.allowed?v.entropy+1e-9*immediate[i]:-Infinity));
       const certificate=decisionGame(columns,weights,random01);
       const chosen=certificate[mode];
       const mixed=certificate.strategy.filter(x=>x>1e-8).length>1;
@@ -193,15 +196,15 @@ export function createLearner(mode:Mode){
       robust.actualDifferentBayes+=Number(chosen!==certificate.bayes);
       if(mixed&&!firstMixed)firstMixed=certificate;
       if(!Number.isSafeInteger(chosen)||!values[chosen]?.allowed)throw Error('Choice is outside the modeled exploration budget.');
-      const selected=candidates[chosen]!.action, terms=values[chosen]!;
+      const selected=candidates[chosen].action, terms=values[chosen];
       if(chosen!==greedyIndex){stats.interventions++;stats.modeledSpendChips+=terms.cost;creditChips-=terms.cost;}
       if(terms.cost>cap+1e-8||creditChips < -1e-8)stats.budgetViolations++;
       if(!identical(base,selected))stats.changedFromBase++;
       if(selected.type==='bet')stats.eligibleBets++;
       if(chosen!==microIndex)stats.changedByShaping++;
       if(chosen!==greedyIndex&&chosen===microIndex)stats.changedByInformation++;
-      trace={actionType:selected.type,base:{...base},greedy:candidates[greedyIndex]!.action,selected:{...selected},
-        micro:candidates[microIndex]!.action,entropy:candidates[entropyIndex]!.action,estimatedCostChips:terms.cost,
+      trace={actionType:selected.type,base:{...base},greedy:candidates[greedyIndex].action,selected:{...selected},
+        micro:candidates[microIndex].action,entropy:candidates[entropyIndex].action,estimatedCostChips:terms.cost,
         capChips:cap,futureTerms:{information:terms.information,shaping:terms.shaping,interaction:terms.interaction,witnesses:terms.witnesses},
         decisionBank:bank.map(x=>({...x})),candidates:candidates.map((o,i)=>({action:o.action,immediate:immediate[i],...values[i]})),
         certificate, budgetAfter:creditChips,observedOwnResponses:stats.ownResponses,observedFieldResponses:stats.fieldResponses,

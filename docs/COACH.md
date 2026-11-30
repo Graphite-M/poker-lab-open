@@ -12,6 +12,12 @@ To check Nano, open the game with `?nano-check` and choose **Run five hands**. E
 
 To check the cloud with a fictional hand, open **Stats → Load demo hands**, choose the first **King-eight, different suits**, and open **Review hand**. If the app offers cloud review, expand **What is sent** before selecting **Send hand details to the cloud**. The review shows the model name when the cloud supplies the answer.
 
+## Study plans
+
+In a fresh browser profile, open **Stats → Load demo hands**. Under **Session Review**, expand **Totals sent to the cloud** to see what the coach can receive for the 24 fictional hands. Choose **Get a study plan**. The source label identifies the model or the rule-book coach. A separate status tells you whether the plan was saved.
+
+**0 answers** means the player has yet to answer a practice question for that topic. Accuracy is still unknown. For a topic with previous answers, the app checks a claimed score against that topic’s practice record. [Session data and storage](../README.md#privacy-and-licensing)
+
 ## Checks on the public 1.4.1 demo
 
 On November 30, 2026, the five synthetic hands ran on a Mac in a separate Chrome Stable 158.0.8127.37 profile with Gemini Nano already installed. After the app loaded and the model warmed up, only the test tab went offline. Poker Lab accepted five fresh device answers. The tab made zero network requests during the batch. Median model-call time was 1.75 seconds, with a slowest call of 3.405 seconds. [Run the five hands](https://poker-lab-hackathon.web.app/?nano-check)
@@ -24,7 +30,7 @@ Two signed-out Chrome Dev 160.0.8171.0 sessions reviewed the same fictional King
 
 In release 1.2.1, Chrome Stable 158.0.8127.37 on a physical Mac returned five fresh Gemini Nano answers on localhost and five on the public site. The profile had its model installed. After warm-up each tab went offline and made zero network requests during generation. The five hands were fictional. [Local records](verification/nano-localhost-1.2.1.json) · [Public records](verification/nano-public-1.2.1.json)
 
-In separate signed-out Chrome Dev sessions on the same release, the cloud coach made zero generation requests before consent, one after consent and zero when reloading the saved answer. Reviewing a completed table hand without cloud consent used the rule-book coach. These are checks of the answer source and consent flow. [Cloud and cache records](https://github.com/Graphite-M/poker-lab-open/blob/cdf02dfca140a45d82edad81bad765b3f3b96bb1/docs/verification/hosted-cloud-and-table-1.2.1.json)
+In separate signed-out Chrome Dev sessions on the same release, the cloud coach made zero generation requests before consent, one after consent and zero when reloading the saved answer. Reviewing a completed table hand without cloud consent used the rule-book coach. These are checks of the answer source and consent flow. [Cloud and cache records](verification/hosted-cloud-and-table-1.2.1.json)
 
 ## Firebase configuration
 

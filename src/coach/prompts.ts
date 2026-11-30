@@ -270,7 +270,8 @@ export function reviewPrompt(lines: readonly string[]): string {
     '',
     'TASK',
     'Write a short study plan for a beginner. The summary (two sentences) names the biggest pattern across the hands: where the mistakes happen (a seat or a round), with which kind of starting hand, and the "Linked" line when there is one; then what that says about the player. Do not just repeat the totals.',
-    'Then three study steps, most useful first. Each step names a Practice drill exactly as written in the facts, and its topic when the facts give one, says how many times the mistake happened and where (the counts in the facts) and the player\'s Practice score there, and says what to practise in plain words. With fewer than three leaks, the other steps each name another drill from "Practice drills in the app".',
+    'Then three study steps, most useful first. Each step names a Practice drill exactly as written in the facts and its topic when given, says how many times the mistake happened and where (the counts in the facts), gives the Practice record for that topic, and says what to practise in plain words. With fewer than three leaks, the other steps each name another drill from "Practice drills in the app".',
+    'For a topic with 0 answers, say the player has not practised it yet. Give a score only once there are recorded answers.',
     'Never write labels such as "Leak 1" or "Step 2". The chips in the facts are the results of whole hands or seats, not the cost of a mistake: never say a mistake lost or cost them.',
     'Reply as JSON with "summary", "step1", "step2" and "step3". Keep each step to at most two sentences and 50 words.',
   ].join('\n');

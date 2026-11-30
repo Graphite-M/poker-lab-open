@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildHandFacts } from './facts';
 import { sampleTableHand } from './sampleHand';
-import { allowedFromFacts, checkRuleForAction, readReply, shortenTake, verifyText, checkPattern } from './verifier';
+import { allowedFromFacts, checkPlanBindings, checkRuleForAction, readReply, shortenTake, verifyText, checkPattern, type PlanBindings } from './verifier';
 import { factLines, offlineCoachText } from './wording';
 
 const facts = buildHandFacts(sampleTableHand(), { kind: 'table', iterations: 400 });
@@ -166,5 +166,66 @@ describe('checkRuleForAction', () => {
     expect(checkRuleForAction(aceKingTake, ['bet', 'bet'])).toEqual([]);
     expect(checkRuleForAction('The plan checks here, and the rule of only calling small bets applies to the next round.', ['check'])).toEqual([]);
     expect(checkRuleForAction('Betting top pair for value follows the plan.', ['bet'])).toEqual([]);
+  });
+});
+
+describe('study plan Practice score binding', () => {
+  const bindings: PlanBindings = {
+    drills: ['Before Flop', 'After Flop'],
+    scores: [
+      { drill: 'Before Flop', topic: 'Facing Raise · Big Blind', answered: 1, correct: 1 },
+      { drill: 'Before Flop', topic: 'Facing Raise · Under the Gun', answered: 2, correct: 2 },
+      { drill: 'After Flop', topic: null, answered: 4, correct: 3 },
+    ],
+    patterns: [{ drill: 'Before Flop', counts: [3] }, { drill: 'After Flop', counts: [4] }],
+    totals: [3, 4],
+  };
+
+  it('binds a score to the named topic instead of another topic in the same drill', () => {
+    expect(checkPlanBindings('Before Flop drill, topic "Facing Raise · Big Blind": 1 of 1 answers right.', bindings)).toEqual([]);
+    expect(checkPlanBindings('Before Flop drill, topic "Facing Raise · Big Blind": 2 of 2 answers right.', bindings)).toEqual([
+      { kind: 'practice', found: '2 of 2 answers right' },
+    ]);
+    expect(checkPlanBindings('Before Flop drill, topic "Facing Raise · Cutoff": 2 of 2 answers right.', bindings)).toEqual([
+      { kind: 'practice', found: '2 of 2 answers right' },
+    ]);
+  });
+
+  it('binds zero answer counts to the named unpractised topic, without making them a score', () => {
+    const noAnswers: PlanBindings = {
+      ...bindings,
+      scores: [
+        { drill: 'Before Flop', topic: 'Facing Raise · Big Blind', answered: 0, correct: 0 },
+        ...bindings.scores.slice(1),
+      ],
+    };
+    expect(checkPlanBindings('Before Flop drill, topic "Facing Raise · Big Blind": 0 answers.', noAnswers)).toEqual([]);
+    expect(checkPlanBindings('Before Flop drill: 0 answers.', noAnswers)).toEqual([
+      { kind: 'practice', found: '0 answers' },
+    ]);
+    expect(checkPlanBindings('Before Flop drill, topic "Facing Raise · Under the Gun": 0 answers.', noAnswers)).toEqual([
+      { kind: 'practice', found: '0 answers' },
+    ]);
+    const zeroTopic = noAnswers.scores.find((score) => score.topic === 'Facing Raise · Big Blind');
+    if (zeroTopic === undefined) throw new Error('the zero-answer test topic is missing');
+    const oneTopic = { ...noAnswers, scores: [zeroTopic] };
+    expect(checkPlanBindings('Before Flop drill: 0 answers in this topic.', oneTopic)).toEqual([]);
+    expect(checkPlanBindings('Before Flop drill: you answered 0 questions in this topic.', oneTopic)).toEqual([]);
+    expect(checkPlanBindings('Before Flop drill: 0 questions in this topic.', oneTopic)).toEqual([
+      { kind: 'practice', found: '0 questions' },
+    ]);
+    expect(checkPlanBindings('Before Flop drill, topic "Facing Raise · Cutoff": 0 answers.', oneTopic)).toEqual([
+      { kind: 'practice', found: '0 answers' },
+    ]);
+    expect(checkPlanBindings('Before Flop drill, topic "Facing Raise · Big Blind": you answered 3 practice questions.', oneTopic)).toEqual([
+      { kind: 'practice', found: '3 practice questions' },
+    ]);
+    expect(checkPlanBindings('Before Flop drill, topic "Facing Raise · Big Blind": 0 of 0 answers right.', noAnswers)).toEqual([
+      { kind: 'practice', found: '0 of 0 answers right' },
+    ]);
+    expect(checkPlanBindings('Before Flop drill, topic "Facing Raise · Big Blind": 0 answers and 3 mistakes.', noAnswers)).toEqual([]);
+    expect(checkPlanBindings('Before Flop drill, topic "Facing Raise · Big Blind": 0 answers and 2 mistakes.', noAnswers)).toEqual([
+      { kind: 'count', found: '2 mistakes' },
+    ]);
   });
 });
