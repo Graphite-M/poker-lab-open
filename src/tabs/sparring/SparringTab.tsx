@@ -270,12 +270,12 @@ function R9Status({ table }: { table: TableView }): ReactElement {
   const { learners, observations, decisions } = table.r9Learning;
   return (
     <span className="inline-flex items-center gap-1.5">
-      <Chip tone="accent">LEM R9 · {String(learners)} {learners === 1 ? 'agent' : 'agents'}</Chip>
-      <InfoTip term="LEM R9 learning">
-        Each preset seat has its own learner. R9 may change its action in eligible postflop heads-up spots and updates from completed hands’ public actions. Style Twins keep their saved style. Changing seats during a hand or changing player count restarts table learning.
+      <Chip tone="accent" className="max-w-full">LEM Poker Lite R9 · {String(learners)} {learners === 1 ? 'agent' : 'agents'}</Chip>
+      <InfoTip term="agent learning">
+        Each preset seat keeps its own learner. It may adjust its action in eligible postflop heads-up spots and learns from public actions after hands end. Style Twins keep their saved style. Changing seats or player count restarts table learning.
       </InfoTip>
       <IconButton
-        label="Reset LEM R9 learning"
+        label="Reset LEM Poker Lite R9 learning"
         size={32}
         disabled={learners === 0 || (observations === 0 && decisions === 0)}
         onClick={() => {
@@ -411,7 +411,7 @@ export function SparringTab(): ReactElement {
                   }}
                 />
                 <InfoTip term="Adaptive style">
-                  This switch changes preset agents’ base playing style. LEM R9 keeps learning from public actions either way. Style Twins keep their saved style.
+                  This switch changes preset agents’ base playing style. The agent keeps learning from public actions either way. Style Twins keep their saved style.
                 </InfoTip>
               </div>
               <AdaptiveStatus table={table} />

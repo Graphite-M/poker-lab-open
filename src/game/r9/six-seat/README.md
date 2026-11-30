@@ -1,6 +1,6 @@
 # LEM Poker Lite R9 · six-seat reference
 
-This folder contains the original LEM R9 six-seat session entry. It uses the public Apache-2.0 game engine, the original adaptive profile, and the shared R9 cold-river guard. It deals fresh 1,000-chip stacks, uses 5/10 blinds, and keeps opponent cards hidden unless they are shown at showdown.
+This folder contains the original LEM Poker Lite R9 six-seat session entry. It uses the public Apache-2.0 game engine, the original adaptive profile, and the shared cold-river guard. It deals fresh 1,000-chip stacks, uses 5/10 blinds, and keeps opponent cards hidden unless they are shown at showdown.
 
 Run the deterministic public example from the repository root:
 

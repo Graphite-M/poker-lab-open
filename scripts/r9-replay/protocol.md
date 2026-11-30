@@ -1,4 +1,4 @@
-# R9 replay commands
+# LEM Poker Lite R9 replay commands
 
 Run these from the public Poker Lab checkout after installing its locked dependencies.
 
@@ -18,7 +18,7 @@ The script prints cold and warm river guard coverage and the production source h
 pnpm exec tsx scripts/r9-replay/table-replay.ts
 ```
 
-Replays four seeded sessions of twelve hands each through the public six-seat R9 entry. It hashes each complete public session record, including public actions, shown showdown cards, and per-seat net payouts, and compares those fingerprints with the owner-licensed historical R9 trajectories. The fixture contains only SHA-256 fingerprints and seeds. The public replay does not import the historical research source or read archived aggregate counts as inputs. It checks 48 hands, action records, and zero-sum payouts.
+Replays four seeded sessions of twelve hands each through the public six-seat LEM Poker Lite R9 implementation. It hashes each complete public session record, including public actions, shown showdown cards, and per-seat net payouts, and compares those fingerprints with the owner-licensed historical game records. The fixture contains only SHA-256 fingerprints and seeds. The public replay does not import the historical research source or read archived aggregate counts as inputs. It checks 48 hands, action records, and zero-sum payouts.
 
 The historical source SHA and owner Apache-2.0 grant are recorded in `fixtures/six-seat-trajectory-hashes.json`.
 
@@ -33,7 +33,7 @@ Uses the 256 public hero-hand/board cases and manifest from `scripts/r9-study/fi
 ```text
 key = (imul(seed, 0x6c8e9cf5) ^ imul(k+1, 0x297a2d39) ^ imul(r+1, 0x45d9f3b)) >>> 0
 base action RNG = createRng(key)
-R9 selector variate = createRng((key ^ 0x5bd1e995) >>> 0)()
+agent selector variate = createRng((key ^ 0x5bd1e995) >>> 0)()
 ```
 
 The script checks 4,096 decisions against historical one-bit action-class fingerprints. It reports their SHA-256 values, 1,596 kept base all-ins, 2,500 cold R3 all-in proposals prevented by the guard, and wrapper-to-guard action parity. It computes every base/guard decision from the public case cards and stated seeds; prior totals are only checked after replay. The fixture contains the fingerprints, not the historical keys, traces, hidden cards, or outcomes.

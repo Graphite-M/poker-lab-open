@@ -311,7 +311,7 @@ export function OpponentLineupModal({ table, onClose }: OpponentLineupModalProps
           </h2>
           <div className="flex items-center gap-3">
             <InfoTip term="table agents">
-              Each preset seat has its own LEM R9 learner, updated from public actions when a hand ends. Style Twins keep their saved style. Editing seats during a hand or applying a new player count restarts table learning.
+              Each preset seat runs LEM Poker Lite R9 and learns from public actions when a hand ends. Style Twins keep their saved style. Editing seats during a hand or applying a new player count restarts table learning.
             </InfoTip>
             <Segmented label="Section" options={TAB_OPTIONS} value={tab} onChange={setTab} compact />
             <IconButton label="Close" size={32} autoFocus onClick={onClose}>
@@ -343,7 +343,9 @@ export function OpponentLineupModal({ table, onClose }: OpponentLineupModalProps
                         {playingName}
                       </span>
                       {agent.kind === 'preset' ? (
-                        <Chip tone="accent">LEM R9 · {styleOf(agent)}</Chip>
+                        <Chip tone="accent" className="max-w-full h-auto min-h-[26px] whitespace-normal break-words py-1 text-left leading-tight">
+                          LEM Poker Lite R9 · {styleOf(agent)}
+                        </Chip>
                       ) : !agent.name.startsWith(styleOf(agent)) && <Chip tone="accent">{styleOf(agent)}</Chip>}
                       <Chip tone={agent.kind === 'twin' ? 'gain' : 'plain'}>
                         {agent.kind === 'twin' ? 'Style Twin · keeps its style' : 'Preset agent'}
@@ -402,7 +404,7 @@ export function OpponentLineupModal({ table, onClose }: OpponentLineupModalProps
                   }}
                 />
                 <InfoTip term="Adaptive preset styles">
-                  This changes preset agents’ base playing styles only. LEM R9 learning remains on and uses public actions from completed hands.
+                  This changes preset agents’ base playing styles only. The agent keeps learning from public actions from completed hands.
                 </InfoTip>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -422,7 +424,7 @@ export function OpponentLineupModal({ table, onClose }: OpponentLineupModalProps
                   }}
                 >
                   <RotateCcw size={14} aria-hidden="true" />
-                  Reset R9 learning
+                  Reset LEM Poker Lite R9 learning
                 </Button>
                 <Button
                   onClick={() => {

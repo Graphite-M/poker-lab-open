@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="220" viewBox="0 0 1080 220" role="img" aria-labelledby="title desc">
   <title id="title">Poker Lab</title>
-  <desc id="desc">An ace of spades, a king of hearts and two poker chips on green felt.</desc>
+  <desc id="desc">LEM Poker Lite R9. An ace of spades, a king of hearts and two poker chips on green felt.</desc>
   <defs>
     <clipPath id="edge"><rect width="1080" height="220" rx="18"/></clipPath>
     <path id="spade" d="M0-24C-7-14-24-6-24 6c0 13 16 19 23 6-1 9-4 15-9 19h20c-5-4-8-10-9-19 7 13 23 7 23-6C24-6 7-14 0-24Z"/>
@@ -19,8 +19,9 @@
       <path d="M714 0 633 220M725 0 644 220"/>
       <path d="M1016-36c-59 84-47 184 61 234m-40-236c-59 84-47 184 61 234"/>
     </g>
-    <text x="49" y="138" fill="#19382e" font-family="Georgia, 'Times New Roman', serif" font-size="88" font-weight="bold" letter-spacing="-3">Poker Lab</text>
-    <path d="M54 163h53" stroke="#358366" stroke-width="4"/>
+    <text x="49" y="119" fill="#19382e" font-family="Georgia, 'Times New Roman', serif" font-size="88" font-weight="bold" letter-spacing="-3">Poker Lab</text>
+    <path d="M53 155h37" stroke="#358366" stroke-width="4"/>
+    <text x="105" y="162" fill="#304b40" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" letter-spacing=".7">LEM Poker Lite R9</text>
     <g transform="translate(766 26) rotate(-13 65 83)">
       <rect x="3" y="5" width="119" height="168" rx="11" fill="#102f27"/>
       <rect width="119" height="168" rx="11" fill="#eee3cf" stroke="#baa889" stroke-width="2"/>

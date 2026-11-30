@@ -1,8 +1,8 @@
-# R9 Open Table replay from shuffle
+# LEM Poker Lite R9 six-seat replay
 
-This command runs the public R9 agent against five fixed public style agents on the same six-seat deals, once with the cold-river guard and once with only that guard disabled. It starts from a fresh shuffle and replays ordinary legal decisions using the app's public Poker Lab game engine.
+This command runs LEM Poker Lite R9 against five fixed public style agents on the same six-seat deals, once with the cold-river guard and once with only that guard disabled. It starts from a fresh shuffle and replays ordinary legal decisions using the app's public Poker Lab game engine.
 
-The table has one focal R9 seat at seat 0 using the Solid base and its own Macro-R3 learner. The five opposing seats use copies of the selected Rock, Station, Maniac, or Solid style. R9 models seat 1 using its own decision view and public hand logs; no opponent hole cards enter the learner. Stacks reset to 100 big blinds between hands; its learned profile resets only between seed blocks.
+The agent occupies seat 0, uses the Solid base style and has its own Macro-R3 learner. The five opposing seats use copies of the selected Rock, Station, Maniac, or Solid style. The agent models seat 1 from the cards and bets it can see and from public hand logs. Stacks reset to 100 big blinds between hands. The learned profile resets at the start of each seed block.
 
 ## Run it from a clean clone
 
@@ -13,7 +13,7 @@ pnpm install --frozen-lockfile
 pnpm r9:open-table
 ```
 
-The complete frozen run contains 4 styles × 24 seed blocks × 2,200 matched hands: 211,200 pairs, or 422,400 games. It writes one JSONL row per paired hand and a JSON summary with style-specific and equal-weight four-style confidence intervals across the 24 independent blocks. Each row records the deck-order hash, the two focal R9 results, the target style seat's result, and guard intervention counts. It does not store private cards or send data to a service.
+The complete frozen run contains 4 styles × 24 seed blocks × 2,200 matched hands: 211,200 pairs, or 422,400 games. It writes one JSONL row per paired hand and a JSON summary with style-specific and equal-weight four-style confidence intervals across the 24 independent blocks. Each row records the deck-order hash, the agent’s result in each game, the target style seat's result, and guard intervention counts. It does not store private cards or send data to a service.
 
 The completed result, four style estimates, confidence intervals, actual overrides, corrected diagnostic count, and reproducible raw-output hash are in [`result.json`](./result.json). The production guard recorded 43 actual overrides. The corrected no-guard diagnostic recorded 39 would-be overrides; its pending bet is tracked only after the same cold-river eligibility check used by the production guard.
 

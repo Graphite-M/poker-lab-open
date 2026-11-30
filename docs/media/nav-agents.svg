@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="93" height="32" viewBox="0 0 93 32" role="img" aria-labelledby="title">
-  <title id="title">R9 lab</title>
-  <rect x=".5" y=".5" width="92" height="31" rx="7" fill="#23332e" stroke="#496557"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="169" height="32" viewBox="0 0 169 32" role="img" aria-labelledby="title">
+  <title id="title">LEM Poker Lite R9</title>
+  <rect x=".5" y=".5" width="168" height="31" rx="7" fill="#23332e" stroke="#496557"/>
   <g transform="translate(10 6) scale(.86)" fill="none" stroke="#c0d7c8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="11" height="16" rx="2"/><path d="m6 5-3 1 2 13q.3 2 3 1m6-9 1.6-2.5L17.5 11l-1.9 2.5z"/></g>
-  <text x="35" y="21" fill="#f6f7f0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="500">R9 lab</text>
+  <text x="35" y="21" fill="#f6f7f0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="500">LEM Poker Lite R9</text>
 </svg>

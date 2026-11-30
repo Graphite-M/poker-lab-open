@@ -30,7 +30,7 @@ function StylePanel({ scenario }: { scenario: R9StyleCase }): ReactElement {
       </ol>
 
       <div className="flex items-center justify-between gap-3 border-t border-hair pt-3">
-        <span className="label">R9 action</span>
+        <span className="label">Agent's action</span>
         <span aria-live="polite" className={`rounded-[9px] px-3 py-2 text-[14px] font-semibold ${scenario.action.type === 'bet' || scenario.action.type === 'raise' ? 'bg-crimson/15 text-crimson' : scenario.action.type === 'check' || scenario.action.type === 'call' ? 'bg-emerald/15 text-emerald' : 'bg-panel-3 text-chalk-soft'}`}>
           {formatR9Action(scenario.action)}
         </span>
@@ -44,9 +44,9 @@ export function R9Lab(): ReactElement {
   return (
     <section aria-labelledby="r9-lab-heading" className="mx-auto w-full max-w-[1040px] px-4 pb-8 pt-5 md:px-8 md:pt-6">
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h1 id="r9-lab-heading" className="text-[22px] font-semibold tracking-tight text-chalk">Compare two styles</h1>
-          <span className="rounded-full border border-hair-2 bg-panel-2 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-chalk-soft">R9</span>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h1 id="r9-lab-heading" className="text-[22px] font-semibold leading-tight tracking-tight text-chalk">Compare two styles</h1>
+          <span className="max-w-full rounded-full border border-hair-2 bg-panel-2 px-2.5 py-1 text-[11px] font-semibold leading-tight text-chalk-soft">LEM Poker Lite R9</span>
         </div>
         <a
           href="?play-table"
@@ -61,7 +61,7 @@ export function R9Lab(): ReactElement {
       <section aria-label="Shared decision spot" className="panel mb-4 p-4 sm:p-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto_1.4fr] sm:items-center">
           <div>
-            <p className="label mb-2">R9's hand</p>
+            <p className="label mb-2">Agent's hand</p>
             <CardFan cards={comparison.view.hole} size="sm" deal={false} />
           </div>
           <div className="hidden text-chalk-mute sm:block"><ArrowRight size={16} aria-hidden="true" /></div>
@@ -78,7 +78,7 @@ export function R9Lab(): ReactElement {
       </section>
 
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-[15px] font-semibold text-chalk">R9 decisions</h2>
+        <h2 className="text-[15px] font-semibold text-chalk">Agent decisions</h2>
         <span className="text-[11px] text-chalk-mute">Same cards, pot, base, and random value</span>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -86,7 +86,7 @@ export function R9Lab(): ReactElement {
         <StylePanel scenario={comparison.callHeavy} />
       </div>
       <p className="mt-3 text-[11px] leading-5 text-chalk-mute">
-        Controlled synthetic histories. R9 receives only public action logs; no opponent hole cards are supplied.
+        Controlled synthetic histories. The agent receives only public action logs; no opponent hole cards are supplied.
       </p>
     </section>
   );

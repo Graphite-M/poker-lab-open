@@ -154,7 +154,7 @@ function buildCase(response: SyntheticResponse, label: string): {
     const view = hand.view();
     const { base, random } = makeBaseAndRandom(view, 0x523910 + handIndex);
     const action = agent.choose(view, TARGET_SEAT, TARGET_SEAT, base, random);
-    if (!legalInView(view, action)) throw new Error('R9 returned an illegal action in the synthetic history');
+    if (!legalInView(view, action)) throw new Error('LEM Poker Lite R9 returned an illegal action in the synthetic history');
     hand.act(action);
 
     if (isBet(action) && hand.toAct === TARGET_SEAT) {
@@ -216,7 +216,7 @@ export function buildR9Comparison(): R9Comparison {
   const foldAction = fold.agent.choose(view, targetSeat, nextSeat, base, random);
   const callAction = call.agent.choose(view, targetSeat, nextSeat, base, random);
   if (!legalInView(view, foldAction) || !legalInView(view, callAction)) {
-    throw new Error('R9 returned an illegal action in the shared decision spot');
+    throw new Error('LEM Poker Lite R9 returned an illegal action in the shared decision spot');
   }
   return {
     view,

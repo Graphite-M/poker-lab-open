@@ -1,4 +1,4 @@
-# R9 study reaggregation
+# Recalculate the LEM Poker Lite R9 study results
 
 This folder contains a small, self-contained way to regenerate the 256 public river cases and recompute the published paired statistics from compact synthetic summaries.
 

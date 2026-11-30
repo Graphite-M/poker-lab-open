@@ -3,6 +3,6 @@ Copyright 2026 Jakub Paciorkowski and Poker Lab contributors
 
 The Poker Lab application, the original LEM Poker Lite R9 decision policy and six-seat table included here, the original exercise generator and the synthetic practice material use Apache License 2.0. The LICENSE file contains the license text.
 
-The R9 decision core includes code adapted from LEM Poker Lite Macro R3 3.0.0-r3, Copyright 2026 Jakub Paciorkowski, under Apache License 2.0. Source attribution and changes are documented in src/game/r9/macro-r3/ATTRIBUTION.md.
+The LEM Poker Lite R9 decision core includes code adapted from LEM Poker Lite Macro R3 3.0.0-r3, Copyright 2026 Jakub Paciorkowski, under Apache License 2.0. Source attribution and changes are documented in src/game/r9/macro-r3/ATTRIBUTION.md.
 
 React and React DOM use the MIT License. Lucide includes ISC- and MIT-licensed icons. Schibsted Grotesk uses the SIL Open Font License 1.1. Notices for those components are in public/licenses. The Firebase JavaScript SDK uses Apache-2.0 with additional terms for bundled code. Its upstream license is in public/licenses/Firebase-LICENSE-13.4.0.txt. Tailwind CSS uses MIT. The production build includes dependency notices in dist/licenses/bundled-packages.md.

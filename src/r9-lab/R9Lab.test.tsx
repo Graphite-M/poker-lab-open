@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { R9Lab } from './R9Lab';
 import { buildR9Comparison } from './scenario';
 
-describe('R9 style comparison', () => {
+describe('LEM Poker Lite R9 style comparison', () => {
   it('builds paired legal public histories and computes a different action for the shared river spot', () => {
     const comparison = buildR9Comparison();
     const sharedOffers = comparison.foldHeavy.offers.map(({ handIndex, potBeforeBet, riverBet }) => ({
@@ -48,7 +48,13 @@ describe('R9 style comparison', () => {
     expect(markup).toContain('Compare two styles');
     expect(markup).toContain('Fold-heavy');
     expect(markup).toContain('Call-heavy');
-    expect(markup).toContain('R9 action');
+    expect(markup).toContain('LEM Poker Lite R9');
+    expect(markup).toContain('Agent&#x27;s hand');
+    expect(markup).toContain('Agent&#x27;s action');
+    expect(markup).toContain('Agent decisions');
+    expect(markup.replaceAll('LEM Poker Lite R9', '')).not.toContain('R9');
+    expect(markup).not.toContain('R9 action');
+    expect(markup).not.toContain('R9 decisions');
     expect(markup).toContain('chips');
     expect(markup).toContain('href="?play-table"');
     expect(markup).toContain('Controlled synthetic histories');
