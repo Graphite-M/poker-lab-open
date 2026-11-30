@@ -28,6 +28,9 @@ playwright-report/
 *.phhs
 *.jsonl
 *.jsonl.gz
+!/scripts/r9-study/fixtures/river-cases-v1.jsonl
+!/scripts/r9-study/fixtures/river-paired-costs-v1.jsonl
+!/scripts/r9-study/fixtures/six-seat-paired-payout-diffs-v2.jsonl
 *.pem
 *.key
 *.p12

@@ -1,0 +1,28 @@
+{
+  "format": "r9-river-case-manifest-v1",
+  "cases": 256,
+  "blocks": 32,
+  "casesPerBlock": 8,
+  "firstSeed": 53701001,
+  "lastSeed": 53701032,
+  "generatorSha256": "0bca1a3f790b31da9e1210d5e64dfd05ed16dc6e17ed73f5bf051d6d2da0a59a",
+  "cardsSourceSha256": "da6f003beefa98b466e6e00fd6eb02ccacbf61745dd662800fd9476b2f5ed60a",
+  "evaluateSourceSha256": "59699029ae927998cf47ac1554887207bf291d1121ff5d009d056e7969d72d04",
+  "fixtureSha256": "226a5d31188e45e8cb16a732616f15cebd09c57aaa8fa8ce0c11a574fd4e2ce2",
+  "fixtureBytes": 34736,
+  "fields": [
+    "format",
+    "id",
+    "block",
+    "index",
+    "seed",
+    "board",
+    "hero"
+  ],
+  "excludes": [
+    "opponent hole cards",
+    "showdown matrices",
+    "equity labels",
+    "policy traces"
+  ]
+}

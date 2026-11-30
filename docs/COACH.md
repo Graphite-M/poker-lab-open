@@ -18,6 +18,12 @@ In a fresh browser profile, open **Stats → Load demo hands**. Under **Session 
 
 **0 answers** means the player has yet to answer a practice question for that topic. Accuracy is still unknown. For a topic with previous answers, the app checks a claimed score against that topic’s practice record. [Session data and storage](../README.md#privacy-and-licensing)
 
+## Checks on the public 1.4.2 demo
+
+On November 30, 2026, we tested the 24 demo hands with no previous practice answers in a new, signed-out Chrome Dev 160.0.8171.0 profile for each version. On each run the browser sent zero generation requests before **Get a study plan** and one after the click. Both times `gemini-3.5-flash-lite` answered. Version 1.4.1 rejected “0 answers” and saved a rule-book plan. Version 1.4.2 accepted the phrase in all three steps and saved the model’s plan. The controlled check also rejected “0 of 0 answers right”, “3 of 3 answers right” and “0% correct” for a topic with no attempts. [Read the plan and compare both runs](verification/study-plan-1.4.2.json)
+
+In a separate 1.4.2 device check, Chrome Stable 158.0.8127.37 reported that Nano was unavailable in the test profile. We brought the dedicated window to the foreground and clicked **Warm up**. Chrome still reported `unavailable`. The batch generated zero answers. The five accepted offline answers below belong to the earlier 1.4.1 run. [Device availability record](verification/nano-public-1.4.2.json)
+
 ## Checks on the public 1.4.1 demo
 
 On November 30, 2026, the five synthetic hands ran on a Mac in a separate Chrome Stable 158.0.8127.37 profile with Gemini Nano already installed. After the app loaded and the model warmed up, only the test tab went offline. Poker Lab accepted five fresh device answers. The tab made zero network requests during the batch. Median model-call time was 1.75 seconds, with a slowest call of 3.405 seconds. [Run the five hands](https://poker-lab-hackathon.web.app/?nano-check)

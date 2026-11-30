@@ -1,0 +1,26 @@
+{
+  "format": "r9-river-decision-bitset-fingerprints-v1",
+  "license": "Apache-2.0; owner grant dated 2026-11-29",
+  "historicalGuardSourceSha256": "1934d307183ba4d6a2d5b9e6cf11e0a619f021a0530d2d67d2c79f7b12ffb03e",
+  "caseFixtureSha256": "226a5d31188e45e8cb16a732616f15cebd09c57aaa8fa8ce0c11a574fd4e2ce2",
+  "caseOrder": "block b=0..31, index k=0..7, then r=0..15",
+  "keyFormula": "(imul(seed,0x6c8e9cf5) ^ imul(k+1,0x297a2d39) ^ imul(r+1,0x45d9f3b)) >>> 0",
+  "baseRng": "createRng(key)",
+  "r9StrategyVariate": "createRng((key ^ 0x5bd1e995) >>> 0)()",
+  "decisions": 4096,
+  "baseAllIns": 1596,
+  "guardedAllIns": 1596,
+  "baseAllInsKept": 1596,
+  "coldAllInOverridesPrevented": 2500,
+  "baseActionBitsSha256": "b16ba14cff995ab0e73de4f975c21ee537cd1c912894089448abd9121f9064d2",
+  "historicalGuardActionBitsSha256": "b16ba14cff995ab0e73de4f975c21ee537cd1c912894089448abd9121f9064d2",
+  "combinedBaseAndGuardBitsSha256": "410383a1c12076f65dfe5cb9026456acbd6c4b9567cd6862fea27b79c25975f8",
+  "fingerprintMethod": "SHA-256 of the ordered 4096-character string with '1' for bet-to-100 and '0' for check; combined hash is SHA-256 of baseBits + newline + guardBits",
+  "excludes": [
+    "per-decision keys",
+    "raw action traces",
+    "opponent hole cards",
+    "showdown matrices",
+    "equity or payoff values"
+  ]
+}

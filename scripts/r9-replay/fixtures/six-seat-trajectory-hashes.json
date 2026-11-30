@@ -1,0 +1,17 @@
+{
+  "format": "r9-six-seat-trajectory-fingerprints-v1",
+  "license": "Apache-2.0; owner grant dated 2026-11-29",
+  "source": "Owner-licensed historical LEM R9 six-seat table",
+  "sourceSha256": "7bc0e4f32a1df4eb939c60e389029cb8ea38a06d571ba7e88de1c1c6a2495b54",
+  "fingerprintMethod": "SHA-256 of UTF-8 JSON.stringify({seed,hands,decisions,records}) for each seed; aggregate hash is SHA-256 of JSON.stringify(the ordered four per-seed records)",
+  "playerPolicy": "check when legal; otherwise call",
+  "handsPerSeed": 12,
+  "seeds": [90517, 90518, 90519, 90520],
+  "sessions": {
+    "90517": "f9205dcc95059c4cd8141aa26e303479b93ceecbc2ddd0d257459508715dd977",
+    "90518": "7c6d384df19674281eb64e336d3b35d2b6e3d5fd72b241a232b44e6a06293424",
+    "90519": "575def4d60e840e691d55a1737d2d71367d5112201a3b9706aad2e2f07d9a970",
+    "90520": "a53cc465c713f567d087f3a1cb90a24e7276645be7570676c3691ff5366c7b9d"
+  },
+  "orderedSessionsSha256": "13bde28de6640be221a960b5fad3aad9d9db011fcf0033189264acaeb50320e1"
+}

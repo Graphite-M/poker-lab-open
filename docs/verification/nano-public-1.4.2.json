@@ -1,0 +1,34 @@
+{
+  "version": "1.4.2",
+  "gameSourceCommit": "ff6e326a8460484c800e92238c0ca084177362ed",
+  "observedUtc": "2026-11-30T10:32:17Z",
+  "page": "https://poker-lab-hackathon.web.app/?nano-check",
+  "browser": {
+    "channel": "Chrome Stable",
+    "version": "158.0.8127.37",
+    "profile": "dedicated isolated QA profile"
+  },
+  "publicAsset": {
+    "path": "/assets/index-BmSLmFfG.js",
+    "httpStatus": 200,
+    "sha256": "5acd94ba7fd1dfc9ab9e32eda6afaf26135ab02d25fb19b94c5cdf7afe1521e8",
+    "matchesExpected": true
+  },
+  "installedModelComponent": "2025.8.8.1141",
+  "installedModelManifest": "1.20261108.2",
+  "promptApiPresent": true,
+  "firstAvailability": "unavailable",
+  "focusedRecheck": {
+    "observedUtc": "2026-11-30T10:37:37Z",
+    "activatedDedicatedTestWindow": true,
+    "trustedClick": "Warm up",
+    "visibleResult": "Gemini Nano is unavailable in this Chrome.",
+    "promptApiAvailability": "unavailable"
+  },
+  "handsRun": 0,
+  "freshDeviceGenerations": 0,
+  "offlineTabTestPerformed": false,
+  "latencyMs": null,
+  "freshCloudGenerationsDuringDeviceCheck": 0,
+  "earlierTest": "The five accepted offline device answers in coach-public-1.4.1.json were observed on 1.4.1."
+}

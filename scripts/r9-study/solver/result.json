@@ -1,0 +1,93 @@
+{
+  "format": "r9-river-solver-audit-v1",
+  "cases": 256,
+  "ranges": "Exact deterministic 12x12 reference recipe; range card lists are not emitted.",
+  "solver": "SciPy/HiGHS, independently recomputed best-response bounds",
+  "normalization": "EVs are per 100-chip pot; chips fields multiply by 100.",
+  "pairedCostFixture": {
+    "sha256": "93337d3462544e6b506b52ef28729379060afc1e3fba25c70ff39fe5456dd1e3",
+    "rows": 256,
+    "decisionsPerRow": 16,
+    "sourceFields": [
+      "baselineCostPerPot",
+      "guardedCostPerPot"
+    ]
+  },
+  "freshActionReplay": {
+    "sha256": "4cf7137a4dc059eee7402a37afef2584c80c86d46641a3f5e518c6b9d6fddedf",
+    "boards": 256,
+    "trialsPerArm": 4096,
+    "unguardedR3Shoves": 4096,
+    "guardedR9Shoves": 1596,
+    "bothArmsUseTheSameFrozenVariates": true
+  },
+  "freshCostReaggregation": {
+    "formula": "per board: max(checkEV,shoveEV) - mean(selectedEV from fresh action counts)",
+    "independentClusters": 32,
+    "interval": "Two-sided 95% t interval across 32 seed-block means (df=31; critical=2.0395134464).",
+    "normalization": "per 100-chip pot; multiply by 100 for chips per 100-chip pot",
+    "unguardedR3": {
+      "meanPerPot": 0.07048882378472224,
+      "meanChipsPer100Pot": 7.048882378472224,
+      "intervalPerPot": {
+        "mean": 0.07048882378472222,
+        "low": 0.05575125115127514,
+        "high": 0.08522639641816931
+      }
+    },
+    "guardedR9": {
+      "meanPerPot": 0.02482181125217014,
+      "meanChipsPer100Pot": 2.4821811252170143,
+      "intervalPerPot": {
+        "mean": 0.024821811252170138,
+        "low": 0.018077604844048183,
+        "high": 0.031566017660292094
+      }
+    },
+    "reductionR3MinusR9": {
+      "mean": 0.04566701253255208,
+      "low": 0.03234486759448554,
+      "high": 0.05898915747061862,
+      "meanChipsPer100Pot": 4.566701253255208,
+      "intervalChipsPer100Pot": {
+        "low": 3.234486759448554,
+        "high": 5.898915747061862
+      }
+    },
+    "historicalReferenceFromPairedFixture": {
+      "unguardedR3MeanPerPot": 0.07065158420138891,
+      "guardedR9MeanPerPot": 0.02494388156467014,
+      "reductionR3MinusR9": {
+        "mean": 0.04570770263671874,
+        "low": 0.032163331084816546,
+        "high": 0.05925207418862094
+      }
+    },
+    "freshMinusHistorical": {
+      "unguardedR3": {
+        "mismatchedBoardsAtTolerance": 3,
+        "meanSignedPerPot": -0.00016276041666666766,
+        "maxAbsolutePerPot": 0.33333333333333337
+      },
+      "guardedR9": {
+        "mismatchedBoardsAtTolerance": 2,
+        "meanSignedPerPot": -0.00012207031250000117,
+        "maxAbsolutePerPot": 0.05208333333333334
+      }
+    },
+    "snapshotActionCostReaggregation": {
+      "verifiedAgainstPublicPairedFixture": false
+    }
+  },
+  "solverChecks": {
+    "maxLpGapPerPot": 2.220446049250313e-16,
+    "maxLpGapChips": 2.220446049250313e-14,
+    "maxLpGapCase": "b02-k06",
+    "targetActionCounts": {
+      "checkBetter": 114,
+      "shoveBetter": 68,
+      "tie": 74
+    },
+    "snapshotRowsCompared": 0
+  }
+}

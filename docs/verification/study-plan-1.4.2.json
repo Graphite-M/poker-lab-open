@@ -1,0 +1,103 @@
+{
+  "title": "Study plans with no previous practice answers",
+  "checkedOn": "2026-11-30",
+  "publicApp": "https://poker-lab-hackathon.web.app/",
+  "method": {
+    "browser": "Chrome Dev 160.0.8171.0 on a Mac",
+    "profile": "New regular profile for each version, signed out of Google.",
+    "steps": [
+      "Open Stats",
+      "Load demo hands",
+      "Read Totals sent to the cloud",
+      "Click Get a study plan once"
+    ],
+    "syntheticHands": 24,
+    "practiceAnswers": 0,
+    "runsPerVersion": 1
+  },
+  "before": {
+    "version": "1.4.1",
+    "gameSourceCommit": "b955e531ef742975c192635cd2d2e00c68943ec1",
+    "javascript": "index-5O00yz_O.js",
+    "javascriptSha256": "909547c48d8f9daa779fab2921893b43b3b7cc2a820a1d3448e2ac35eaf509a8",
+    "clickedUtc": "2026-11-30T10:12:30.023Z",
+    "planButtonClicks": 1,
+    "generationPostsBeforeClick": 0,
+    "generationPostsAfterClick": 1,
+    "generationHttp": 200,
+    "requestedModel": "gemini-3.5-flash-lite",
+    "returnedModel": "gemini-3.5-flash-lite",
+    "anonymousAuthSeenBeforeClick": true,
+    "firestoreReadChannelSeenBeforeClick": true,
+    "firestoreWriteChannelSeenBeforeClick": false,
+    "acceptedModelPlan": false,
+    "visibleSource": "Rule-book coach · no AI",
+    "savedStatus": "Saved to your study history",
+    "savedPlansShown": 1,
+    "rejection": "Practice score the app does not have",
+    "rejectedClaim": "0 answers",
+    "savedPlanSource": "rule book"
+  },
+  "after": {
+    "version": "1.4.2",
+    "gameSourceCommit": "ff6e326a8460484c800e92238c0ca084177362ed",
+    "javascript": "index-BmSLmFfG.js",
+    "javascriptSha256": "5acd94ba7fd1dfc9ab9e32eda6afaf26135ab02d25fb19b94c5cdf7afe1521e8",
+    "clickedUtc": "2026-11-30T10:24:46.975Z",
+    "planButtonClicks": 1,
+    "generationPostsBeforeClick": 0,
+    "generationPostsAfterClick": 1,
+    "generationHttp": 200,
+    "requestedModel": "gemini-3.5-flash-lite",
+    "returnedModel": "gemini-3.5-flash-lite",
+    "anonymousAuthSeenBeforeClick": true,
+    "firestoreReadChannelSeenBeforeClick": true,
+    "firestoreWriteChannelSeenBeforeClick": false,
+    "acceptedModelPlan": true,
+    "visibleSource": "Totals sent to gemini-3.5-flash-lite",
+    "savedStatus": "Saved to your study history",
+    "savedPlansShown": 1,
+    "displayedModelPlan": {
+      "summary": "The mistakes happen most on the river and in the small blind and big blind seats with weak hands. In 8 of the 10 hands where you entered a pot the chart stays out of, you also called a bet after the flop that the plan folds, showing that playing poor starting hands leads to more mistakes later in the hand.",
+      "steps": [
+        "Practice the After Flop drill, topic \"Weak pair\", which you have not practised yet with 0 answers there. This mistake happened 12 times in 6 hands, including 6 times in the small blind.",
+        "Practice the Before Flop drill, topic \"Facing Raise · Big Blind\", which you have not practised yet with 0 answers there. This mistake happened 7 times in 7 hands, including 4 times in the big blind.",
+        "Practice the After Flop drill, topic \"Top pair\", which you have not practised yet with 0 answers there. This mistake happened 6 times in 3 hands, including 4 times in the late seat."
+      ]
+    }
+  },
+  "displayedCountsCheckedAgainstSyntheticHands": {
+    "looseStartsWithALaterLooseCall": 8,
+    "looseStarts": 10,
+    "Weak pair": {"mistakes": 12, "hands": 6, "inSmallBlind": 6, "practiceAnswers": 0},
+    "Facing Raise · Big Blind": {"mistakes": 7, "hands": 7, "inBigBlind": 4, "practiceAnswers": 0},
+    "Top pair": {"mistakes": 6, "hands": 3, "inLatePosition": 4, "practiceAnswers": 0}
+  },
+  "controlledVerifierReplay": {
+    "method": "Keep the same synthetic session and plan. Replace one practice statement per comparison.",
+    "hands": 24,
+    "tests": [
+      {
+        "claim": "You have 0 answers in this topic.",
+        "acceptedIn141": false,
+        "acceptedIn142": true
+      },
+      {
+        "claim": "You got 0 of 0 answers right.",
+        "acceptedIn141": false,
+        "acceptedIn142": false
+      },
+      {
+        "claim": "You got 3 of 3 answers right.",
+        "acceptedIn141": false,
+        "acceptedIn142": false
+      },
+      {
+        "claim": "You have 0% correct.",
+        "acceptedIn141": false,
+        "acceptedIn142": false
+      }
+    ]
+  },
+  "scope": "One live generation per version and a controlled replay of four statements. These observations check delivery, validation and saving. They do not measure model acceptance rates or learning outcomes."
+}

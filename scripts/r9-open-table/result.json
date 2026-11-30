@@ -1,0 +1,61 @@
+{
+  "study": "r9-open-table-from-shuffle-v1",
+  "amendment": "r9-open-table-from-shuffle-v1-amendment-01",
+  "completedAt": "2026-11-30T10:32:59.301Z",
+  "elapsedSeconds": 31.842,
+  "protocolSha256BeforeRun": "0a09df3253cc322acdb49d5dfa9bb2d552b35ee6deeeec83e95f3a50058815d7",
+  "amendmentSha256BeforeRun": "9250abfc8ddbb819f5cef5d35112d231b5e7f15e94d4c841f120dd9d647774e6",
+  "sourceLockSha256": "c47457f68bc94e7a3485b28a75a932283844f6b8b481aff0b65e03ff38069545",
+  "runnerSha256": "808c182abc52201f6df9f1b1071aa00f936b3ce3696e7401cc1f175cb9e40ca7",
+  "comparisonScriptSha256": "53c09452cceff6b103af2ee03c0ac7d7ce08460a625fcf9dec68672a894547ba",
+  "reproductionCommand": "pnpm r9:open-table",
+  "reproductionRawPath": "outputs/r9-open-table/results.jsonl",
+  "rawOutputSha256": "e329689e520ce34bee17abeb7602959a0c6e6c9063b2affc653ea2f686828991",
+  "rawOutputBytes": 82971108,
+  "sample": {
+    "blocks": 24,
+    "blockSeeds": [68142001, 68142024],
+    "handsPerStylePerBlock": 2200,
+    "styles": ["rock", "station", "maniac", "solid"],
+    "pairedDeals": 211200,
+    "games": 422400,
+    "table": "six-seat no-limit hold’em; 5/10 blinds; 100-BB fresh stack per hand",
+    "layout": "one R9 at seat 0 with Solid base; seats 1–5 are copies of the selected style; R9 models seat 1",
+    "arms": ["R9 cold-river guard on", "same Macro-R3 with only that guard off"]
+  },
+  "outcome": {
+    "primary": "seat-0 R9 net, guarded minus unguarded, bb/100",
+    "fourStyleEqualMeanBbPer100": -0.0265625,
+    "fourStyleEqualMean95Ci": [-0.22976181944070784, 0.17663681944070792],
+    "perStyle": [
+      { "style": "rock", "deltaBbPer100": -0.0017045454545454586, "ci95": [-0.2767277456485317, 0.2733186547394408] },
+      { "style": "station", "deltaBbPer100": -0.2289772727272726, "ci95": [-0.5774223462351382, 0.11946780078059296] },
+      { "style": "maniac", "deltaBbPer100": -0.09753787878787874, "ci95": [-0.3713014662623421, 0.17622570868658466] },
+      { "style": "solid", "deltaBbPer100": 0.221969696969697, "ci95": [-0.22389364431930156, 0.6678330382586956] }
+    ],
+    "confidenceInterval": "two-sided Student-t across 24 independent seed blocks, df=23; general result averages the four style effects equally within each block",
+    "actualGuardOverrides": 43,
+    "correctedNoGuardWouldOverrideDiagnostic": 39,
+    "correctedNoGuardDiagnosticByStyle": { "rock": 6, "station": 11, "maniac": 13, "solid": 9 },
+    "deckPairsVerified": 211200,
+    "zeroSumGamesVerified": 422400
+  },
+  "correctedReplay": {
+    "startedAt": "2026-11-30T10:32:27.459Z",
+    "finishedAt": "2026-11-30T10:32:59.301Z",
+    "elapsedSeconds": 31.842,
+    "summarySha256": "c365c358d19540eed2e5a1fdd470097f2adb631da7ad23f8d90765d31ce606b9",
+    "comparisonAgainstOriginal": {
+      "originalRawSha256": "ce190ffab12a9871d3a7119e2b7e14850b929ba7791b97c390087636156edbdc",
+      "comparedRows": 211200,
+      "rowsMatchingEveryFieldExceptDiagnostic": 211200,
+      "onlyPerHandFieldAllowedToDiffer": "unguardedWouldOverride",
+      "diagnosticRowsChanged": 11,
+      "originalDiagnosticTotal": 28,
+      "correctedDiagnosticTotal": 39,
+      "primarySummaryUnchanged": true
+    }
+  },
+  "erratum": "The only simulator code change records the no-guard pending bet only after isColdRiverSpot is true. The frozen first run remains unchanged in the private study record. This corrected run's raw hash is the one reproduced by `pnpm r9:open-table`.",
+  "interpretation": "The overall estimate is near zero and its 95% interval spans zero. No improvement was established in these synthetic public-style games; this is not evidence from human opponents."
+}

@@ -1,0 +1,285 @@
+{
+  "format": "r9-research-reaggregation-v1",
+  "inputSha256": {
+    "sixSeatPairedPayoutDiffs": "4f42c3e1826b3317638e121018362dc2d8ae8b35bc662c8f87ba5d3a912b8ce4",
+    "riverPairedCosts": "93337d3462544e6b506b52ef28729379060afc1e3fba25c70ff39fe5456dd1e3",
+    "riverCases": "226a5d31188e45e8cb16a732616f15cebd09c57aaa8fa8ce0c11a574fd4e2ce2"
+  },
+  "sixSeat": {
+    "originalDesign": "24 blocks × 4 anonymous paired fields × 2,200 hands per arm; all per-hand payout deltas are decoded",
+    "pairedSessionCells": 96,
+    "pairedHands": 211200,
+    "independentClusters": 24,
+    "decodedPairedPayoutDifferences": 211200,
+    "sourceArmHandsRepresented": 422400,
+    "sourceReportedZeroSumHandChecks": 422400,
+    "primary": {
+      "mean": 0.1561553030303031,
+      "low": -0.07307041841193576,
+      "high": 0.38538102447254197
+    },
+    "meanByArmBB100": {
+      "baseline": 62.5931818181818,
+      "guarded": 62.74933712121211
+    },
+    "guardCounters": {
+      "coldShovesPrevented": 31,
+      "guardCounterCoverage": "96/96 guarded sessions",
+      "sessionsWithAtLeastOnePrevention": 26,
+      "observedRiverResponses": 1240,
+      "observedCounterCoverage": "96/96 guarded sessions"
+    },
+    "blockMeans": [
+      {
+        "block": 0,
+        "differenceBB100": 0
+      },
+      {
+        "block": 1,
+        "differenceBB100": 0
+      },
+      {
+        "block": 2,
+        "differenceBB100": 0.5795454545454546
+      },
+      {
+        "block": 3,
+        "differenceBB100": 1.1704545454545456
+      },
+      {
+        "block": 4,
+        "differenceBB100": 0.14318181818181816
+      },
+      {
+        "block": 5,
+        "differenceBB100": -0.509090909090909
+      },
+      {
+        "block": 6,
+        "differenceBB100": -0.2545454545454545
+      },
+      {
+        "block": 7,
+        "differenceBB100": 0.3522727272727273
+      },
+      {
+        "block": 8,
+        "differenceBB100": -1.4113636363636362
+      },
+      {
+        "block": 9,
+        "differenceBB100": 0.7613636363636364
+      },
+      {
+        "block": 10,
+        "differenceBB100": 0
+      },
+      {
+        "block": 11,
+        "differenceBB100": -0.13977272727272727
+      },
+      {
+        "block": 12,
+        "differenceBB100": 1.0022727272727274
+      },
+      {
+        "block": 13,
+        "differenceBB100": 0.5068181818181818
+      },
+      {
+        "block": 14,
+        "differenceBB100": 0
+      },
+      {
+        "block": 15,
+        "differenceBB100": -0.07386363636363637
+      },
+      {
+        "block": 16,
+        "differenceBB100": 0.10795454545454547
+      },
+      {
+        "block": 17,
+        "differenceBB100": -0.2306818181818182
+      },
+      {
+        "block": 18,
+        "differenceBB100": 0
+      },
+      {
+        "block": 19,
+        "differenceBB100": 0.5068181818181818
+      },
+      {
+        "block": 20,
+        "differenceBB100": 0
+      },
+      {
+        "block": 21,
+        "differenceBB100": -0.16022727272727272
+      },
+      {
+        "block": 22,
+        "differenceBB100": 0.6352272727272728
+      },
+      {
+        "block": 23,
+        "differenceBB100": 0.7613636363636364
+      }
+    ],
+    "interval": "Two-sided 95% t interval across the 24 frozen block means (df=23).",
+    "replayLimit": "All paired per-hand payout differences are decoded. The zero-sum count is source metadata, not independently recomputed from all six seats. Card deals and action histories are not retained, so this is payout-level reaggregation, not a card/action replay."
+  },
+  "river": {
+    "originalDesign": "32 independently seeded blocks × 8 boards × 16 paired policy variates",
+    "boards": 256,
+    "decisions": 4096,
+    "independentClusters": 32,
+    "meanCostPerPot": {
+      "baseline": 0.07065158420138891,
+      "guarded": 0.02494388156467014
+    },
+    "reduction": {
+      "mean": 0.04570770263671874,
+      "low": 0.032163331084816546,
+      "high": 0.05925207418862094
+    },
+    "actionCountersFromAvailableSummaries": {
+      "r3ChangedFromSolid": 2500,
+      "guardedChangedFromSolid": 0,
+      "guardedChangedFromR3": 2500
+    },
+    "blockMeans": [
+      {
+        "block": 0,
+        "costReductionPerPot": 0.056966145833333336
+      },
+      {
+        "block": 1,
+        "costReductionPerPot": 0.03645833333333333
+      },
+      {
+        "block": 2,
+        "costReductionPerPot": 0.022949218750000007
+      },
+      {
+        "block": 3,
+        "costReductionPerPot": 0.04475911458333334
+      },
+      {
+        "block": 4,
+        "costReductionPerPot": 0.15494791666666666
+      },
+      {
+        "block": 5,
+        "costReductionPerPot": 0.09374999999999999
+      },
+      {
+        "block": 6,
+        "costReductionPerPot": 0.01790364583333334
+      },
+      {
+        "block": 7,
+        "costReductionPerPot": 0.07584635416666667
+      },
+      {
+        "block": 8,
+        "costReductionPerPot": 0.044189453124999986
+      },
+      {
+        "block": 9,
+        "costReductionPerPot": 0.003906249999999993
+      },
+      {
+        "block": 10,
+        "costReductionPerPot": 0.03295898437499999
+      },
+      {
+        "block": 11,
+        "costReductionPerPot": 0.025065104166666664
+      },
+      {
+        "block": 12,
+        "costReductionPerPot": 0.03483072916666666
+      },
+      {
+        "block": 13,
+        "costReductionPerPot": 0.02156575520833333
+      },
+      {
+        "block": 14,
+        "costReductionPerPot": 0.05175781249999999
+      },
+      {
+        "block": 15,
+        "costReductionPerPot": -0.013671874999999984
+      },
+      {
+        "block": 16,
+        "costReductionPerPot": 0.030273437500000007
+      },
+      {
+        "block": 17,
+        "costReductionPerPot": 0.09879557291666667
+      },
+      {
+        "block": 18,
+        "costReductionPerPot": 0.025065104166666678
+      },
+      {
+        "block": 19,
+        "costReductionPerPot": 0.061523437499999986
+      },
+      {
+        "block": 20,
+        "costReductionPerPot": 0.02766927083333333
+      },
+      {
+        "block": 21,
+        "costReductionPerPot": 0.049804687499999986
+      },
+      {
+        "block": 22,
+        "costReductionPerPot": 0.06111653645833335
+      },
+      {
+        "block": 23,
+        "costReductionPerPot": 0.11914062499999999
+      },
+      {
+        "block": 24,
+        "costReductionPerPot": 0.0006510416666666596
+      },
+      {
+        "block": 25,
+        "costReductionPerPot": 0.06575520833333333
+      },
+      {
+        "block": 26,
+        "costReductionPerPot": 0.06575520833333334
+      },
+      {
+        "block": 27,
+        "costReductionPerPot": -0.013997395833333343
+      },
+      {
+        "block": 28,
+        "costReductionPerPot": 0.03238932291666668
+      },
+      {
+        "block": 29,
+        "costReductionPerPot": 0.007405598958333336
+      },
+      {
+        "block": 30,
+        "costReductionPerPot": 0.03108723958333333
+      },
+      {
+        "block": 31,
+        "costReductionPerPot": 0.09602864583333333
+      }
+    ],
+    "interval": "Two-sided 95% t interval across the 32 frozen seed-block means (df=31).",
+    "replayLimit": "This is an exact recomputation from 256×16 paired cost observations reduced to per-board costs; it does not rerun the historical solver or poker decisions."
+  }
+}
