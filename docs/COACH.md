@@ -10,11 +10,21 @@ Play a hand with practice chips or open **Stats → Load demo hands** and choose
 
 To check Nano, open the game with `?nano-check` and choose **Run five hands**. Each fictional hand gets a record with its response source and timing. **Download JSON** saves the results. Chrome's model availability depends on the computer and profile. [Chrome requirements](https://developer.chrome.com/docs/ai/get-started)
 
-## Previous device and cloud checks
+To check the cloud with a fictional hand, open **Stats → Load demo hands**, choose the first **King-eight, different suits**, and open **Review hand**. If the app offers cloud review, expand **What is sent** before selecting **Send hand details to the cloud**. The review shows the model name when the cloud supplies the answer.
+
+## Checks on the public 1.4.1 demo
+
+On November 30, 2026, the five synthetic hands ran on a Mac in a separate Chrome Stable 158.0.8127.37 profile with Gemini Nano already installed. After the app loaded and the model warmed up, only the test tab went offline. Poker Lab accepted five fresh device answers. The tab made zero network requests during the batch. Median model-call time was 1.75 seconds, with a slowest call of 3.405 seconds. [Run the five hands](https://poker-lab-hackathon.web.app/?nano-check)
+
+On King-eight, Nano proposed a 140-chip river bet in place of the recorded 220. Poker Lab kept the pot before the bet at 290 chips and the estimated showdown share at 10%. It calculated the value of calling as 83 chips below folding against that fixed range.
+
+Two signed-out Chrome Dev 160.0.8171.0 sessions reviewed the same fictional King-eight decision. Neither made a generation request before consent. In a regular profile, App Check succeeded and the cloud returned one answer after the player clicked **Send hand details to the cloud**. The game credited `gemini-3.5-flash-lite` with a 150-chip bet. After a reload, reopening the same hand showed the saved 150-chip suggestion and made zero additional generation requests. In an isolated automated context, App Check returned HTTP 403 and the single model request returned HTTP 401. Poker Lab displayed **Rule-book coach · no AI**. [Device, cloud and rule-book results](verification/coach-public-1.4.1.json)
+
+## Earlier checks on 1.2.1
 
 In release 1.2.1, Chrome Stable 158.0.8127.37 on a physical Mac returned five fresh Gemini Nano answers on localhost and five on the public site. The profile had its model installed. After warm-up each tab went offline and made zero network requests during generation. The five hands were fictional. [Local records](verification/nano-localhost-1.2.1.json) · [Public records](verification/nano-public-1.2.1.json)
 
-In separate signed-out Chrome Dev sessions on the same release, the cloud coach made zero generation requests before consent, one after consent and zero when reloading the saved answer. Reviewing a completed table hand without cloud consent used the rule-book coach. These are checks of the answer source and consent flow. [Cloud and cache records](https://github.com/Graphite-M/poker-lab-open/blob/91f1a44f3843a23dd8161c1fecdc88ddd4dadad3/docs/verification/hosted-cloud-and-table-1.2.1.json)
+In separate signed-out Chrome Dev sessions on the same release, the cloud coach made zero generation requests before consent, one after consent and zero when reloading the saved answer. Reviewing a completed table hand without cloud consent used the rule-book coach. These are checks of the answer source and consent flow. [Cloud and cache records](https://github.com/Graphite-M/poker-lab-open/blob/cdf02dfca140a45d82edad81bad765b3f3b96bb1/docs/verification/hosted-cloud-and-table-1.2.1.json)
 
 ## Firebase configuration
 

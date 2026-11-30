@@ -41,7 +41,7 @@ The original six-seat table is included under Apache 2.0. Its public build repro
 | Does this release make the same decisions there? | Across all **4,096 decisions** on those 256 boards, the public policy matched the original R9 each time. It kept **1,596** base all-ins and blocked **2,500** proposed changes to all-in. [Decision replay](./docs/verification/r9-decision-parity.json) |
 | Did R9 win more over whole hands? | On **211,200 paired six-seat deals**, the estimated gain from the safeguard was **+0.16 big blinds per 100 hands**. The 95% interval ran from **−0.07 to +0.39**, leaving the overall gain uncertain. [Study figures](./docs/verification/r9-river.json) |
 | Does R9 match in ordinary play? | The public adapter and the original policy chose the same action and amount in **13,315 decisions** across **1,800 synthetic six-seat hands**. Both received the same cards, public actions and random draw for each decision. [Full-hand decision replay](./docs/verification/r9-policy-replay.json) |
-| Can the coach run offline? | In the earlier 1.2.1 release, a prepared Chrome Stable profile produced five fresh Gemini Nano answers on each of two origins with both tabs offline. You can run the same five synthetic hands on your own device. [Coach checks and instructions](./docs/COACH.md) |
+| Can the coach run offline? | On the public 1.4.1 demo, Chrome Stable produced five fresh Gemini Nano answers after the test tab went offline. The app accepted all five. No network request from the tab was observed during the batch. [Coach checks and instructions](./docs/COACH.md) |
 
 ## Run locally
 

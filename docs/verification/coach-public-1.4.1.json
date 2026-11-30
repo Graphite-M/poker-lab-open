@@ -1,0 +1,143 @@
+{
+  "release": {
+    "version": "1.4.1",
+    "commit": "b955e531ef742975c192635cd2d2e00c68943ec1",
+    "date": "2026-11-30",
+    "publicUrl": "https://poker-lab-hackathon.web.app/",
+    "hostedFilesMatchedBySha256": 20
+  },
+  "device": {
+    "measuredUTC": "2026-11-30T09:14:31.572Z",
+    "page": "https://poker-lab-hackathon.web.app/?nano-check",
+    "browser": "Chrome Stable 158.0.8127.37",
+    "profile": "Dedicated headed QA profile on a Mac with the existing signed Nano model installed.",
+    "modelComponent": "2025.8.8.1141",
+    "modelManifest": "1.20261108.2",
+    "tabOfflineAfterWarmup": true,
+    "warmupMs": 1473,
+    "separateWarmupPrompts": 1,
+    "freshOnDevice": 5,
+    "cloudResponses": 0,
+    "ruleBookResponses": 0,
+    "observedPageNetworkRequestsDuringBatch": 0,
+    "modelCallLatencyMs": {
+      "p50": 1750,
+      "p95NearestRank": 3405,
+      "sampleSize": 5
+    },
+    "hands": [
+      {
+        "hand": "Jack-four",
+        "validation": "accepted",
+        "modelCallMs": 3405
+      },
+      {
+        "hand": "King-eight",
+        "validation": "accepted",
+        "modelCallMs": 1998
+      },
+      {
+        "hand": "Queen-four",
+        "validation": "accepted",
+        "modelCallMs": 1750
+      },
+      {
+        "hand": "Jack-three",
+        "validation": "accepted",
+        "modelCallMs": 1740
+      },
+      {
+        "hand": "Queen-five",
+        "validation": "accepted",
+        "modelCallMs": 1682
+      }
+    ],
+    "riverExample": {
+      "hand": "King-eight",
+      "potBeforeBetChips": 290,
+      "recordedBetChips": 220,
+      "modelProposedBetChips": 140,
+      "acceptedAndShownBetChips": 140,
+      "fixedShowdownSharePercent": 10,
+      "locallyCalculatedCallValueVsFoldChips": -83,
+      "higherValueAction": "fold"
+    },
+    "adapterAttribution": "The app reports on_device for either local adapter (Firebase or the native Chrome Prompt API). The source record identifies device inference only."
+  },
+  "cloud": [
+    {
+      "measuredUTC": "2026-11-30T09:25:03.591Z",
+      "browser": "Chrome Dev 160.0.8171.0",
+      "profile": "Fresh, signed-out, automation-controlled isolated context on a Mac.",
+      "hand": "Synthetic King-eight, river call of 220 chips",
+      "consentButton": "Send hand details to the cloud",
+      "disclosureItemsShown": 10,
+      "modelRequestsBeforeConsent": 0,
+      "modelRequestsAfterConsent": 1,
+      "appCheckHttp": [
+        403
+      ],
+      "generationHttp": [
+        401
+      ],
+      "requestedModel": "gemini-3.5-flash-lite",
+      "returnedModelVersion": null,
+      "acceptedCloudAnswers": 0,
+      "visibleCoach": "Rule-book coach · no AI",
+      "cacheRepeat": "No accepted cloud answer to reopen."
+    },
+    {
+      "measuredUTC": "2026-11-30T09:44:54.884Z",
+      "browser": "Chrome Dev 160.0.8171.0",
+      "profile": "Fresh, regular, signed-out Chrome Dev profile on the same Mac.",
+      "hand": "Synthetic King-eight, river call of 220 chips",
+      "consentButton": "Send hand details to the cloud",
+      "consentClicks": 1,
+      "modelRequestsBeforeConsent": 0,
+      "modelRequestsAfterConsent": 1,
+      "appCheckHttp": [
+        200
+      ],
+      "generationHttp": [
+        200
+      ],
+      "generationEndpointPreflights": 1,
+      "requestedModel": "gemini-3.5-flash-lite",
+      "returnedModelVersion": "gemini-3.5-flash-lite",
+      "acceptedCloudAnswers": 1,
+      "visibleSource": "Focus details sent to gemini-3.5-flash-lite",
+      "visibleSuggestedBetChips": 150,
+      "afterReloadAndReopen": {
+        "additionalGenerationRequests": 0,
+        "visibleSource": "Focus details sent to gemini-3.5-flash-lite · saved",
+        "visibleSuggestedBetChips": 150
+      }
+    }
+  ],
+  "rules": {
+    "measuredUTC": "2026-11-30T09:11:33.581Z",
+    "browser": "WebKit 27.2",
+    "hand": "King-eight, different suits",
+    "visibleCoach": "Rule-book coach · no AI",
+    "cloudGenerationRequests": 0,
+    "nextAction": "Practice a river hand",
+    "secondVisit": {
+      "measuredUTC": "2026-11-30T09:33:54.161Z",
+      "answeredFirstQuestion": "Fold",
+      "followUpChoicesShown": [
+        "The hand you held (weak pair)",
+        "Call-price limit 20% compared with call price 30%"
+      ],
+      "newExerciseReached": "sd-river-bet-5-13",
+      "cloudGenerationRequests": 0
+    }
+  },
+  "scope": "These fictional hands check response source, consent and local calculations. There was no player study or assessment of overall poker advice quality.",
+  "cloudHostCheck": {
+    "measuredUTC": "2026-11-30T09:42:42Z",
+    "publicHostOnRecaptchaDomainList": true,
+    "hostingMatchesRegisteredAppCheckSite": true,
+    "appCheckEnforced": true,
+    "interpretation": "Attestation failed in one browser context and succeeded in the other. The exact reason for the first refusal is unknown."
+  }
+}
