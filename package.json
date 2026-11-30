@@ -1,7 +1,7 @@
 {
   "name": "poker-lab-open",
   "private": true,
-  "version": "1.4.3",
+  "version": "1.4.4",
   "description": "Play hold’em against LEM Poker Lite R9, compare its decisions and review completed hands with Gemini.",
   "license": "Apache-2.0",
   "author": "Jakub Paciorkowski",

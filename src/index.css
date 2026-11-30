@@ -660,47 +660,95 @@ button[aria-disabled='true'] {
   opacity: 0.5;
 }
 
-.play-table-session > .table-secondary-controls {
+.play-table-session > :is(.table-shortcuts, .table-engine, .table-learning) {
+  margin-top: 8px;
+}
+
+.play-table-session > .table-preferences {
   margin-top: 12px;
 }
 
 @media (max-width: 639px) {
   .play-table-session > .table-surface {
+    margin-top: 28px;
     max-height: clamp(285px, 42dvh, 365px);
+  }
+}
+
+@media (max-width: 639px) and (max-height: 700px) {
+  .play-table-session[data-table-phase='heroTurn'] .table-action-dock,
+  .play-table-session[data-table-phase='heroTurn'] .table-action-dock > .dock {
+    display: contents;
+  }
+  .table-bet-size,
+  .table-decisions {
+    padding: 8px;
+    border: 1px solid var(--color-hair);
+    border-radius: 12px;
+    background: var(--color-panel);
+  }
+  .table-bet-size {
+    margin-block: 12px 6px;
+  }
+  .table-decisions {
+    position: sticky;
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px);
+    z-index: 30;
   }
 }
 
 @media (min-width: 640px) {
   .play-table-session {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'heading heading'
+      'learning learning'
+      'engine engine'
+      'shortcuts preferences';
+    column-gap: 12px;
+  }
+  .play-table-session > * {
+    grid-column: 1 / -1;
   }
   .play-table-session > .mx-auto {
     width: 100%;
     min-width: 0;
   }
-  .play-table-session > header {
-    grid-row: 1;
+  .play-table-session > header { grid-area: heading; }
+  .play-table-session > .table-learning { grid-area: learning; }
+  .play-table-session > .table-engine {
+    grid-area: engine;
+    justify-self: start;
   }
-  .play-table-session > .table-secondary-controls {
-    grid-row: 2;
+  .play-table-session > .table-shortcuts { grid-area: shortcuts; }
+  .play-table-session > .table-preferences {
+    grid-area: preferences;
+    margin-top: 8px;
   }
 }
 
 @media (min-width: 1280px) {
   .play-table-session {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 16px;
-  }
-  .play-table-session > * {
-    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'heading shortcuts preferences'
+      'learning shortcuts preferences'
+      'engine shortcuts preferences'
+      'players shortcuts preferences';
   }
   .play-table-session > header {
-    grid-column: 1;
+    display: contents;
   }
-  .play-table-session > .table-secondary-controls {
-    grid-column: 2;
-    grid-row: 1;
+  .play-table-session > header > :first-child {
+    grid-area: heading;
+  }
+  .play-table-session .table-player-count {
+    grid-area: players;
+    margin-top: 8px;
+  }
+  .play-table-session > :is(.table-shortcuts, .table-preferences) {
+    align-self: center;
     margin-top: 0;
   }
 }

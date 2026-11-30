@@ -18,7 +18,7 @@
 ## Try it in three minutes
 
 1. **Compare two styles.** Open the [LEM Poker Lite R9 comparison](https://poker-lab-hackathon.web.app/?r9-lab). The agent holds **7♣ 6♣** on the river with 20 chips in the pot. It bets **20** against a player who folded to its last three pot-sized bets. Against a player who called all three, it **checks**. You can inspect both betting histories.
-2. **Play a hand.** Open **Play Table**. The default table seats six including you. **Players** lets you choose from two to nine. Each preset opponent runs its own copy of LEM Poker Lite R9 on your device. A Style Twin uses the playing style saved for that seat.
+2. **Play a hand.** Open **Play Table**. The default table seats six including you. **Players** lets you choose from two to nine. On a phone, **Compare two styles** and **Agents** are just below the hand number. Use **Agents** to choose your opponents. Each preset runs its own copy of LEM Poker Lite R9 on your device. A Style Twin uses the playing style saved for that seat.
 3. **Review a decision.** Finish a hand, then choose **Review hand**. For a repeatable example, open **Stats → Load demo hands → Jack-four**. Choose your river move and open the review. The source label tells you where the follow-up question came from.
 
 | Compare two styles | Make a river call | Read its cost |

@@ -111,7 +111,7 @@ function ActionDock({ view, showHint }: { view: DecisionView; showHint: boolean 
     <div className="dock animate-settle mx-auto max-w-[740px] p-3">
       {hint !== null && <p className="sr-only">{hintText(hint)}</p>}
       {legal.canRaise && (
-        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2.5">
+        <div className="table-bet-size mb-3 flex flex-wrap items-center gap-x-4 gap-y-2.5">
           <div role="radiogroup" aria-label="Bet size" className="flex gap-0.5 rounded-[9px] border border-hair bg-panel-2 p-[3px]">
             {presets.map((preset) => {
               const chosen = preset.to === raiseTo;
@@ -134,7 +134,7 @@ function ActionDock({ view, showHint }: { view: DecisionView; showHint: boolean 
             })}
           </div>
           {span > 0 && (
-            <div className="relative flex min-w-[140px] flex-1 items-center">
+            <div className="relative flex min-w-28 flex-1 items-center sm:min-w-[140px]">
               {hint?.to !== undefined && hint.type !== 'call' && (
                 <span
                   aria-hidden="true"
@@ -176,7 +176,7 @@ function ActionDock({ view, showHint }: { view: DecisionView; showHint: boolean 
           </label>
         </div>
       )}
-      <div className="grid grid-cols-[1fr_1fr_1.35fr] gap-2.5">
+      <div className="table-decisions grid grid-cols-[1fr_1fr_1.35fr] gap-2.5">
         <button
           type="button"
           disabled={legal.canCheck}
@@ -269,7 +269,7 @@ function AdaptiveHelp({ table }: { table: TableView }): ReactElement | null {
 function R9Status({ table }: { table: TableView }): ReactElement {
   const { learners, observations, decisions } = table.r9Learning;
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="table-engine inline-flex items-center gap-1.5">
       <Chip tone="accent" className="max-w-full">LEM Poker Lite R9 · {String(learners)} {learners === 1 ? 'agent' : 'agents'}</Chip>
       <InfoTip term="agent learning">
         Each preset seat keeps its own learner. It may adjust its action in eligible postflop heads-up spots and learns from public actions after hands end. Style Twins keep their saved style. Changing seats or player count restarts table learning.
@@ -312,6 +312,12 @@ function AgentRead({ table }: { table: TableView }): ReactElement | null {
   );
 }
 
+function focusNextHand(button: HTMLButtonElement | null): void {
+  if (button !== null && document.activeElement === document.body) {
+    button.focus({ preventScroll: true });
+  }
+}
+
 function PhaseDock({ table, hints }: { table: TableView; hints: boolean }): ReactElement | null {
   switch (table.phase) {
     case 'heroTurn':
@@ -338,7 +344,7 @@ function PhaseDock({ table, hints }: { table: TableView; hints: boolean }): Reac
             </p>
             <button
               type="button"
-              autoFocus
+              ref={focusNextHand}
               onClick={() => {
                 sparring.nextHand();
               }}
@@ -392,36 +398,8 @@ export function SparringTab(): ReactElement {
     <div className="play-table-session" data-table-phase={table.phase} data-adaptive={table.adaptiveEnabled ? 'on' : 'off'}>
       <PageTitle
         title={`Hand ${String(table.handNumber)}`}
-        meta={
-          <>
-            {table.sessionHands > 0 && (
-              <Chip tone={sessionBb > 0 ? 'gain' : sessionBb < 0 ? 'loss' : 'plain'}>
-                {formatSignedBb(sessionBb)} chips
-                <span className="text-chalk-mute">·</span>
-                <span className="text-chalk-soft">{handsText(table.sessionHands)}</span>
-              </Chip>
-            )}
-            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1">
-              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                <Toggle
-                  label="Adaptive style"
-                  checked={table.adaptiveEnabled}
-                  onChange={(on) => {
-                    sparring.setAdaptiveEnabled(on);
-                  }}
-                />
-                <InfoTip term="Adaptive style">
-                  This switch changes preset agents’ base playing style. The agent keeps learning from public actions either way. Style Twins keep their saved style.
-                </InfoTip>
-              </div>
-              <AdaptiveStatus table={table} />
-              <AdaptiveHelp table={table} />
-              <R9Status table={table} />
-            </div>
-          </>
-        }
         actions={
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="table-player-count flex flex-wrap items-center gap-3">
             <label className="inline-flex items-center gap-2 text-sm font-semibold text-chalk-soft">
               Players
               <select
@@ -440,6 +418,33 @@ export function SparringTab(): ReactElement {
         }
       />
 
+      <div className="table-shortcuts flex flex-wrap items-center gap-2 sm:gap-3">
+        <a
+          href="?r9-lab"
+          tabIndex={0}
+          onClick={navigatePracticePage}
+          className="inline-flex min-h-11 items-center rounded-[8px] border border-hair-2 bg-panel-2 px-3 text-[13px] font-semibold text-chalk-soft transition-colors hover:border-white/20 hover:text-chalk sm:min-h-[36px]"
+        >
+          Compare two styles
+        </a>
+        <Button
+          className="max-sm:min-h-11"
+          aria-haspopup="dialog"
+          aria-label="Agents and Style Twins"
+          aria-expanded={lineupOpen}
+          onClick={(event) => {
+            lineupOpener.current = event.currentTarget;
+            setLineupOpen(true);
+          }}
+        >
+          <Users size={15} aria-hidden="true" />
+          <span className="sm:hidden">Agents</span>
+          <span className="hidden sm:inline">Agents &amp; Style Twins</span>
+        </Button>
+      </div>
+
+      <R9Status table={table} />
+
       <TableSurface
         seats={table.seats.map((seat, index) => ({
           ...seat,
@@ -453,36 +458,42 @@ export function SparringTab(): ReactElement {
         finished={table.phase === 'handFinished'}
       />
 
-      {/* On a phone the action buttons stick just above the tab bar, so a decision never needs a scroll. */}
+      {/* On compact screens only the decision buttons stick above the tab bar. */}
       <div
         aria-live="polite"
-        className={`${table.phase === 'heroTurn' ? 'max-md:sticky max-md:bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+8px)] max-md:z-30' : ''} mx-auto mt-3 min-h-[116px] max-w-[740px]`}
+        className={`table-action-dock ${table.phase === 'heroTurn' ? 'max-md:sticky max-md:bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+8px)] max-md:z-30' : ''} mx-auto mt-3 min-h-[116px] max-w-[740px]`}
       >
         {table.problem !== null && <p className="mb-3 text-center text-[14px] text-loss">{table.problem}</p>}
         <PhaseDock table={table} hints={table.hintsEnabled} />
       </div>
 
-      <div className="table-secondary-controls flex flex-wrap items-center gap-3">
-        <a
-          href="?r9-lab"
-          onClick={navigatePracticePage}
-          className="inline-flex min-h-[36px] items-center rounded-[8px] border border-hair-2 bg-panel-2 px-3 text-[13px] font-semibold text-chalk-soft transition-colors hover:border-white/20 hover:text-chalk"
-        >
-          Compare two styles
-        </a>
-        <Button
-          aria-haspopup="dialog"
-          aria-label="Agents and Style Twins"
-          aria-expanded={lineupOpen}
-          onClick={(event) => {
-            lineupOpener.current = event.currentTarget;
-            setLineupOpen(true);
-          }}
-        >
-          <Users size={15} aria-hidden="true" />
-          <span className="sm:hidden">Agents</span>
-          <span className="hidden sm:inline">Agents &amp; Style Twins</span>
-        </Button>
+      <div className="table-learning flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-2">
+        {table.sessionHands > 0 && (
+          <Chip tone={sessionBb > 0 ? 'gain' : sessionBb < 0 ? 'loss' : 'plain'}>
+            {formatSignedBb(sessionBb)} chips
+            <span className="text-chalk-mute">·</span>
+            <span className="text-chalk-soft">{handsText(table.sessionHands)}</span>
+          </Chip>
+        )}
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <Toggle
+              label="Adaptive style"
+              checked={table.adaptiveEnabled}
+              onChange={(on) => {
+                sparring.setAdaptiveEnabled(on);
+              }}
+            />
+            <InfoTip term="Adaptive style">
+              This switch changes preset agents’ base playing style. The agent keeps learning from public actions either way. Style Twins keep their saved style.
+            </InfoTip>
+          </div>
+          <AdaptiveStatus table={table} />
+          <AdaptiveHelp table={table} />
+        </div>
+      </div>
+
+      <div className="table-preferences flex flex-wrap items-center gap-3">
         <Toggle
           label="Hints"
           checked={table.hintsEnabled}
